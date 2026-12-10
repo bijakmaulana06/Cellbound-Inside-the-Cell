@@ -535,7 +535,10 @@ html.cb-mobile #joy {
 }
 
 html.cb-mobile {
-  --surface-1-alpha: linear-gradient(135deg, rgba(22, 26, 68, 0.90) 0%, rgba(40, 20, 72, 0.90) 100%);
+  --surface-1-alpha: rgba(20, 22, 58, 0.90);
+  --surface-glass-window: rgba(20, 22, 58, 0.92);
+  --shadow-panel: 0 8px 20px rgba(4, 5, 22, 0.42);
+  --shadow-float: 0 4px 12px rgba(4, 6, 24, 0.35);
   -webkit-tap-highlight-color: transparent;
 }
 

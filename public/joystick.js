@@ -19,20 +19,26 @@ const tg=document.createElement('button');tg.id='joyt';tg.className='alt';docume
 const lbl=()=>tg.textContent=isMob?('🕹 '+(en?'ON':'OFF')):('🕹 Joystick: '+(en?'ON':'OFF'));lbl();
 tg.onclick=()=>{en=!en;try{localStorage.setItem('cbjoy',en?'1':'0')}catch{}lbl()};
 const getR=()=>isMob?36:46;
-function mv(e){const R=getR(),r=base.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let x=(e.clientX-cx)/R,y=(e.clientY-cy)/R;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}th.style.transform=`translate(${x*R}px,${y*R}px)`;const m=Math.hypot(x,y);if(m<.14){vx=vy=0}else{const k=(m-.14)/.86/m;vx=x*k;vy=y*k}}
-base.addEventListener('pointerdown',e=>{id=e.pointerId;try{base.setPointerCapture(id)}catch{}mv(e);e.preventDefault();e.stopPropagation()});
+let _rect=null,_lastShow=null,_lastPlay=null;
+function mv(e){const R=getR(),r=_rect||base.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let x=(e.clientX-cx)/R,y=(e.clientY-cy)/R;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}th.style.transform=`translate3d(${x*R}px,${y*R}px,0)`;const m=Math.hypot(x,y);if(m<.14){vx=vy=0}else{const k=(m-.14)/.86/m;vx=x*k;vy=y*k}}
+base.addEventListener('pointerdown',e=>{id=e.pointerId;_rect=base.getBoundingClientRect();try{base.setPointerCapture(id)}catch{}mv(e);e.preventDefault();e.stopPropagation()});
 base.addEventListener('pointermove',e=>{if(e.pointerId===id){mv(e);e.stopPropagation()}});
-const end=e=>{if(e.pointerId!==id)return;id=null;vx=vy=0;th.style.transform=''};
+const end=e=>{if(e.pointerId!==id)return;id=null;_rect=null;vx=vy=0;th.style.transform=''};
 base.addEventListener('pointerup',end);base.addEventListener('pointercancel',end);
 function tick(){
  const paused=window.CB_IS_PAUSED&&window.CB_IS_PAUSED();
- let gx=0,gy=0;const pads=navigator.getGamepads?navigator.getGamepads():[],g=[...pads].find(p=>p&&p.connected);
- if(g&&!paused){let x=g.axes[0]||0,y=g.axes[1]||0;const m=Math.hypot(x,y);if(m>.18){const k=Math.min(1,(m-.18)/.82)/m;gx=x*k;gy=y*k}
-  const b=i=>g.buttons[i]&&g.buttons[i].pressed;if(b(14))gx=-1;if(b(15))gx=1;if(b(12))gy=-1;if(b(13))gy=1;
-  const a=!!b(0);if(a&&!prevA){const ab=document.getElementById('act');if(ab&&ab.classList.contains('is-visible'))ab.click()}prevA=a}
+ let gx=0,gy=0;
+ if(!isMob&&!paused&&navigator.getGamepads){
+  const pads=navigator.getGamepads(),g=[...pads].find(p=>p&&p.connected);
+  if(g){let x=g.axes[0]||0,y=g.axes[1]||0;const m=Math.hypot(x,y);if(m>.18){const k=Math.min(1,(m-.18)/.82)/m;gx=x*k;gy=y*k}
+   const b=i=>g.buttons[i]&&g.buttons[i].pressed;if(b(14))gx=-1;if(b(15))gx=1;if(b(12))gy=-1;if(b(13))gy=1;
+   const a=!!b(0);if(a&&!prevA){const ab=document.getElementById('act');if(ab&&ab.classList.contains('is-visible'))ab.click()}prevA=a}
+ }
  const play=!paused&&typeof phase!=='undefined'&&phase==='explore';
  J.x=play?(vx||gx):0;J.y=play?(vy||gy):0;
- const show=en&&play;base.style.display=show?'block':'none';tg.style.display=play?'block':'none';document.body.classList.toggle('joyon',show);
+ const show=en&&play;
+ if(show!==_lastShow){_lastShow=show;base.style.display=show?'block':'none';document.body.classList.toggle('joyon',show)}
+ if(play!==_lastPlay){_lastPlay=play;tg.style.display=play?'block':'none'}
  requestAnimationFrame(tick)}
 tick();
 })();

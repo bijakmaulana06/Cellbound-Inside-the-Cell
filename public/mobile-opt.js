@@ -35,7 +35,7 @@
     maxDpr: useMobileOpt ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2),
     minDpr: useMobileOpt ? Math.min(window.devicePixelRatio || 1, 1.5) : 1.0,
     homeMaxDpr: useMobileOpt ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2),
-    antialias: !forceLQ,
+    antialias: !useMobileOpt && !forceLQ,
     useBloom: !useMobileOpt && !forceLQ,
     bloomScale: useMobileOpt ? 0.5 : 1,
     usePhysicalMat: !useMobileOpt && !forceLQ,

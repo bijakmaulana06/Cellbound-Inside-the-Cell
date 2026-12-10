@@ -1284,21 +1284,22 @@
     S.add(new T.HemisphereLight(0x99ffee, 0x103040, PERF.isMobile ? .95 : .6));
     const sun = new T.DirectionalLight(0xffffff, PERF.isMobile ? .8 : .6); sun.position.set(10, 25, 10); S.add(sun);
     const A = 26, B = 19, Y = new T.Vector3(0, 1, 0);
-    const mk = (g, c, o = {}) => {
+    const mkMat = (c, o = {}) => {
       if (PERF.useFastMobileMat) {
         const po = Object.assign({ color: c, shininess: 42, specular: 0x3b667a }, o);
         delete po.roughness; delete po.metalness;
-        return new T.Mesh(g, new T.MeshPhongMaterial(po));
+        return new T.MeshPhongMaterial(po);
       }
-      return new T.Mesh(g, new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .5, metalness: .1 }, o)));
+      return new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .5, metalness: .1 }, o));
     };
+    const mk = (g, c, o = {}) => new T.Mesh(g, mkMat(c, o));
     // sitoplasma (lantai)
     const ground = mk(new T.CircleGeometry(1, seg(96, 40)), 0x0b3b4f, { emissive: 0x052233, transparent: true, opacity: .92 });
     ground.scale.set(A, B, 1); ground.rotation.x = -Math.PI / 2; ground.userData = { id: 'sitoplasma', ground: true }; S.add(ground);
     for (let i = 1; i < 5; i++) { const r = mk(new T.RingGeometry(i / 5 - .004, i / 5, seg(96, 36)), 0x1e7f92, { transparent: true, opacity: .25, emissive: 0x1e7f92 }); r.scale.set(A, B, 1); r.rotation.x = -Math.PI / 2; r.position.y = .02; S.add(r) }
     // membran: lapisan ganda fosfolipid
-    const N = PERF.membraneCount, heads = new T.InstancedMesh(new T.SphereGeometry(.42, seg(10, 6), seg(8, 5)), new T.MeshStandardMaterial({ color: 0xffb36b, emissive: 0x5a2a08, roughness: .4 }), N * 2),
-      tails = new T.InstancedMesh(new T.CylinderGeometry(.09, .09, .9, seg(6, 5)), new T.MeshStandardMaterial({ color: 0xffe6b0 }), N * 2), d = new T.Object3D();
+    const N = PERF.membraneCount, heads = new T.InstancedMesh(new T.SphereGeometry(.42, seg(10, 6), seg(8, 5)), mkMat(0xffb36b, { emissive: 0x5a2a08, roughness: .4 }), N * 2),
+      tails = new T.InstancedMesh(new T.CylinderGeometry(.09, .09, .9, seg(6, 5)), mkMat(0xffe6b0), N * 2), d = new T.Object3D();
     for (let i = 0; i < N; i++) {
       const t = i / N * Math.PI * 2, p = new T.Vector3(A * Math.cos(t), 1.1, B * Math.sin(t)), n = new T.Vector3(Math.cos(t) / A, 0, Math.sin(t) / B).normalize();
       [1, -1].forEach((s, k) => {
@@ -1322,7 +1323,7 @@
     const shell2 = mk(new T.SphereGeometry(5.75, seg(32, 16), seg(20, 10)), 0xb7a3ff, { transparent: true, opacity: .12, wireframe: true, depthWrite: false });
     nuc.add(shell, shell2);
     const poreCount = PERF.nuclearPores || 34;
-    const pores = new T.InstancedMesh(new T.TorusGeometry(.3, .09, seg(8, 5), seg(14, 8)), new T.MeshStandardMaterial({ color: 0xffe27a, emissive: 0x886a10, roughness: .5, metalness: .1 }), poreCount);
+    const pores = new T.InstancedMesh(new T.TorusGeometry(.3, .09, seg(8, 5), seg(14, 8)), mkMat(0xffe27a, { emissive: 0x886a10, roughness: .5, metalness: .1 }), poreCount);
     const poreZ = new T.Vector3(0, 0, 1);
     for (let i = 0; i < poreCount; i++) { const dir = rd(); d.position.copy(dir).multiplyScalar(5.55); d.quaternion.setFromUnitVectors(poreZ, dir); d.scale.setScalar(1); d.updateMatrix(); pores.setMatrixAt(i, d.matrix) }
     nuc.add(pores);
@@ -1377,7 +1378,7 @@
     // ===== ISI SEL LENGKAP (dekor + teaser Zona 2 & 3) =====
     const DEC = [], ANI = [], VS = [], PK = [], dm = (c, e, o = {}) => mk(new T.SphereGeometry(1, seg(24, 12), seg(16, 8)), c, Object.assign({ emissive: e, transparent: true, opacity: .9 }, o));
     function dlabel() { }
-    const ribM = new T.MeshStandardMaterial({ color: 0xffd34d, emissive: 0x6a4a00 });
+    const ribM = mkMat(0xffd34d, { emissive: 0x6a4a00 });
     // ribosom bebas
     const ribCount = PERF.isMobile ? 55 : 140;
     const rib = new T.InstancedMesh(new T.SphereGeometry(.17, seg(8, 5), seg(6, 4)), ribM, ribCount), od = new T.Object3D();
