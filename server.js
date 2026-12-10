@@ -10,6 +10,15 @@ import {
   QUESTION_BANK,
   PLAYER_COLORS,
 } from './src/constants.js';
+import {
+  handleZ3Message,
+  tickZ3,
+  getZ3SnapshotPlayers,
+  onZ3PlayerJoined,
+  onZ3PlayerLeft,
+  onZ3SocketClosed,
+  broadcastZ3,
+} from './src/zona3-engine.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -43,6 +52,12 @@ const MIME = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.json': 'application/json',
+  '.mp4': 'video/mp4',
+  '.m4a': 'audio/mp4',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.webm': 'video/webm',
 };
 
 const MMD_DIR = path.join(PUB, 'models', 'mmd');
@@ -76,6 +91,29 @@ function scanMmdDirectory() {
       format: 'GLB',
       icon: '🤖',
       url: 'models/Nucleo_Complete.glb',
+      builtin: true,
+    },
+    {
+      id: 'cellcy-human',
+      name: 'cellcy (kalo jadi manusia)',
+      subtitle: 'Cyberpop Idol · GLB Rig + 26 Ekspresi',
+      type: 'glb',
+      format: 'GLB',
+      icon: '🎀',
+      url: 'models/cellcy_rigged_draco_webp.glb',
+      chibi: false,
+      builtin: true,
+    },
+    {
+      id: 'miko',
+      name: 'Miko',
+      subtitle: 'Anime Cyber Idol · GLB Rig + 24 Ekspresi',
+      type: 'glb',
+      format: 'GLB',
+      icon: '🎧',
+      url: 'models/Miko.glb',
+      chibi: false,
+      anime: true,
       builtin: true,
     },
   ];
@@ -161,7 +199,7 @@ const srv = http.createServer((req, res) => {
 
   // Routing halaman
   if (u === '/') u = '/home.html';
-  if (u === '/play') u = '/index.html';
+  if (u === '/play' || u === '/zona3' || u === '/spectator' || u === '/pengembang') u = '/index.html';
   if (u === '/guru') u = '/teacher.html';
 
   const f = path.normalize(path.join(PUB, u));
@@ -170,13 +208,57 @@ const srv = http.createServer((req, res) => {
     return res.end('403 Forbidden');
   }
 
+  const ext = path.extname(f).toLowerCase();
+  const mime = MIME[ext] || 'application/octet-stream';
+
+  if (ext === '.mp4' || ext === '.webm' || req.headers.range) {
+    fs.stat(f, (statErr, st) => {
+      if (statErr || !st.isFile()) {
+        res.writeHead(404);
+        return res.end('404 Not Found');
+      }
+      const total = st.size;
+      const range = req.headers.range;
+      if (range) {
+        const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+        if (!m) {
+          res.writeHead(416, { 'Content-Range': `bytes */${total}` });
+          return res.end();
+        }
+        const start = m[1] ? parseInt(m[1], 10) : 0;
+        const end = m[2] ? Math.min(parseInt(m[2], 10), total - 1) : total - 1;
+        if (isNaN(start) || isNaN(end) || start > end || end >= total) {
+          res.writeHead(416, { 'Content-Range': `bytes */${total}` });
+          return res.end();
+        }
+        res.writeHead(206, {
+          'Content-Range': `bytes ${start}-${end}/${total}`,
+          'Accept-Ranges': 'bytes',
+          'Content-Length': end - start + 1,
+          'Content-Type': mime,
+          'Cache-Control': 'no-cache',
+        });
+        fs.createReadStream(f, { start, end }).pipe(res);
+        return;
+      }
+      res.writeHead(200, {
+        'Accept-Ranges': 'bytes',
+        'Content-Length': total,
+        'Content-Type': mime,
+        'Cache-Control': 'no-cache',
+      });
+      fs.createReadStream(f).pipe(res);
+    });
+    return;
+  }
+
   fs.readFile(f, (err, data) => {
     if (err) {
       res.writeHead(404);
       return res.end('404 Not Found');
     }
     res.writeHead(200, {
-      'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream',
+      'Content-Type': mime,
       'Cache-Control': 'no-cache',
     });
     res.end(data);
@@ -208,6 +290,13 @@ function broadcastToPlayers(room, obj, skipWs = null) {
       player.ws.send(payload);
     }
   }
+  if (room.spectators) {
+    for (const sws of room.spectators) {
+      if (sws !== skipWs && sws.readyState === 1) {
+        sws.send(payload);
+      }
+    }
+  }
 }
 
 function sendToHost(room, obj) {
@@ -216,14 +305,40 @@ function sendToHost(room, obj) {
   }
 }
 
+function recalcTotalScore(p) {
+  const zs = p.zoneScores || { z1: 0, z2: 0, z3: 0 };
+  const explorePts = (p.found ? p.found.size : 0) * 5;
+  const z3Best = Math.max(zs.z3 || 0, p.z3Score || 0);
+  p.score = explorePts + (p.quizScore || 0) + (zs.z1 || 0) + (zs.z2 || 0) + z3Best;
+  return p.score;
+}
+
+function getZoneStatus(room) {
+  const players = [...room.players.values()];
+  const tz = room.targetZone || 0;
+  const readyCount = tz ? players.filter((p) => p.zone === tz).length : 0;
+  const doneCount = tz ? players.filter((p) => p.doneZone === tz || (tz === 1 && p.found.size >= ORGANELLES.length)).length : 0;
+  return { zone: tz, readyCount, doneCount, total: players.length, zoneReady: !!room.zoneReady };
+}
+
 function getBoard(room) {
-  return [...room.players.values()].map((p) => ({
-    id: p.id,
-    name: p.name,
-    color: p.color,
-    found: p.found.size,
-    score: p.score,
-  }));
+  return [...room.players.values()].map((p) => {
+    const zs = p.zoneScores || { z1: 0, z2: 0, z3: 0 };
+    const z3Best = Math.max(zs.z3 || 0, p.z3Score || 0);
+    return {
+      id: p.id,
+      name: p.name,
+      color: p.color,
+      found: p.found.size,
+      zone: p.zone || 0,
+      done: !!p.done || p.found.size >= ORGANELLES.length || (room.targetZone && p.doneZone === room.targetZone),
+      score: recalcTotalScore(p),
+      z1: zs.z1 || 0,
+      z2: zs.z2 || 0,
+      z3: z3Best,
+      quiz: p.quizScore || 0,
+    };
+  });
 }
 
 function syncRoom(room) {
@@ -319,8 +434,20 @@ function finishQuiz(room) {
 }
 
 // WebSocket Server
-const wss = new WebSocketServer({ server: srv, maxPayload: 2048 });
+const wss = new WebSocketServer({ server: srv, maxPayload: 16384 });
 wss.on('error', () => {});
+
+const z3Ctx = {
+  send: sendJson,
+  broadcastPlayers: broadcastToPlayers,
+  sendHost: sendToHost,
+  syncBoard: syncRoom,
+  getRoom: (code) => rooms.get(code),
+  bindSessionRoom: (session, room, role) => {
+    session.ws.room = room;
+    session.ws.role = role;
+  },
+};
 
 wss.on('connection', (ws) => {
   ws.alive = true;
@@ -341,6 +468,11 @@ wss.on('connection', (ws) => {
 
     const r = ws.room;
     const p = ws.player;
+
+    if (msg.t.startsWith('z3_')) {
+      handleZ3Message({ ws, role: ws.role, player: p }, r, msg, z3Ctx);
+      return;
+    }
 
     switch (msg.t) {
       case 'host': {
@@ -404,6 +536,9 @@ wss.on('connection', (ws) => {
           expr: 'auto',
           found: new Set(),
           score: 0,
+          quizScore: 0,
+          z3Score: 0,
+          zoneScores: { z1: 0, z2: 0, z3: 0 },
           answered: false,
           ws,
         };
@@ -447,6 +582,35 @@ wss.on('connection', (ws) => {
         );
 
         syncRoom(room);
+        onZ3PlayerJoined(room, pl, z3Ctx);
+        break;
+      }
+
+      case 'spectate': {
+        const code = String(msg.code || '').toUpperCase().trim();
+        const room = rooms.get(code);
+        if (!room) {
+          return sendJson(ws, { t: 'err', m: 'Kode kelas tidak ditemukan.' });
+        }
+        if (!room.spectators) room.spectators = new Set();
+        room.spectators.add(ws);
+        ws.room = room;
+        ws.role = 'spectator';
+
+        sendJson(ws, {
+          t: 'spectating',
+          code: room.code,
+          mode: room.mode,
+          players: [...room.players.values()].map((q) => ({
+            id: q.id,
+            name: q.name,
+            color: q.color,
+            x: q.x,
+            z: q.z,
+            expr: q.expr || 'auto',
+          })),
+          board: getBoard(room),
+        });
         break;
       }
 
@@ -479,6 +643,124 @@ wss.on('connection', (ws) => {
       case 'found': {
         if (!p || !ORGANELLES.includes(msg.id) || p.found.has(msg.id)) return;
         p.found.add(msg.id);
+        if (p.found.size >= ORGANELLES.length) p.done = true;
+        recalcTotalScore(p);
+        syncRoom(r);
+        if (r.mode === 'explore' && r.players.size > 0) {
+          const doneCount = [...r.players.values()].filter((x) => x.done || x.found.size >= ORGANELLES.length).length;
+          if (doneCount >= r.players.size) {
+            const payload = { t: 'all_done', doneCount, total: r.players.size };
+            broadcastToPlayers(r, payload);
+            sendToHost(r, payload);
+          }
+        }
+        break;
+      }
+
+      case 'start_explore': {
+        if (ws.role !== 'host') return;
+        r.targetZone = 1;
+        r.zoneReady = true;
+        r.mode = 'explore';
+        for (const q of r.players.values()) {
+          q.zone = 1;
+          q.done = q.found.size >= ORGANELLES.length;
+          q.doneZone = q.done ? 1 : 0;
+        }
+        broadcastToPlayers(r, { t: 'zone_go', zone: 1 });
+        sendToHost(r, { t: 'zone_go', zone: 1, ...getZoneStatus(r) });
+        syncRoom(r);
+        break;
+      }
+
+      case 'set_zone': {
+        if (ws.role !== 'host') return;
+        const z = Number(msg.zone) | 0;
+        if (z < 1 || z > 3) return;
+        r.targetZone = z;
+        r.zoneReady = false;
+        r.mode = 'zone_wait';
+        for (const q of r.players.values()) {
+          q.doneZone = 0;
+          if (z !== 1) q.done = false;
+        }
+        const st = getZoneStatus(r);
+        if (st.total > 0 && st.readyCount >= st.total) {
+          r.zoneReady = true;
+          r.mode = z === 1 ? 'explore' : z === 2 ? 'z2' : 'z3';
+          broadcastToPlayers(r, { t: 'zone_go', zone: z });
+          sendToHost(r, { t: 'zone_go', zone: z, ...getZoneStatus(r) });
+        } else {
+          broadcastToPlayers(r, { t: 'zone_wait', ...st });
+          sendToHost(r, { t: 'zone_wait', ...st });
+        }
+        syncRoom(r);
+        break;
+      }
+
+      case 'at_zone': {
+        if (!p) return;
+        const z = Number(msg.zone) | 0;
+        if (z < 1 || z > 3) return;
+        p.zone = z;
+        const st = getZoneStatus(r);
+        if (r.mode === 'zone_wait' && r.targetZone === z) {
+          if (st.total > 0 && st.readyCount >= st.total) {
+            r.zoneReady = true;
+            r.mode = z === 1 ? 'explore' : z === 2 ? 'z2' : 'z3';
+            broadcastToPlayers(r, { t: 'zone_go', zone: z });
+            sendToHost(r, { t: 'zone_go', zone: z, ...getZoneStatus(r) });
+          } else {
+            broadcastToPlayers(r, { t: 'zone_wait', ...st });
+            sendToHost(r, { t: 'zone_wait', ...st });
+          }
+        }
+        syncRoom(r);
+        break;
+      }
+
+      case 'force_zone_go': {
+        if (ws.role !== 'host' || !r.targetZone) return;
+        const z = r.targetZone;
+        r.zoneReady = true;
+        r.mode = z === 1 ? 'explore' : z === 2 ? 'z2' : 'z3';
+        for (const q of r.players.values()) q.zone = z;
+        broadcastToPlayers(r, { t: 'zone_go', zone: z });
+        sendToHost(r, { t: 'zone_go', zone: z, ...getZoneStatus(r) });
+        syncRoom(r);
+        break;
+      }
+
+      case 'zone_done': {
+        if (!p) return;
+        const z = Number(msg.zone) | 0;
+        if (z < 1 || z > 3) return;
+        p.doneZone = z;
+        p.done = true;
+        const cleanSc = Math.max(0, Math.min(100, Math.round(Number(msg.score) || 0)));
+        if (!p.zoneScores) p.zoneScores = { z1: 0, z2: 0, z3: 0 };
+        if (z === 1) p.zoneScores.z1 = Math.max(p.zoneScores.z1, cleanSc);
+        if (z === 2) p.zoneScores.z2 = Math.max(p.zoneScores.z2, cleanSc);
+        if (z === 3) p.zoneScores.z3 = Math.max(p.zoneScores.z3, cleanSc);
+        recalcTotalScore(p);
+        syncRoom(r);
+        const st = getZoneStatus(r);
+        if (st.total > 0 && st.doneCount >= st.total) {
+          const payload = { t: 'all_done', zone: z, doneCount: st.doneCount, total: st.total };
+          broadcastToPlayers(r, payload);
+          sendToHost(r, payload);
+        }
+        break;
+      }
+
+      case 'sync_score': {
+        if (!p) return;
+        const clamp100 = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+        if (!p.zoneScores) p.zoneScores = { z1: 0, z2: 0, z3: 0 };
+        p.zoneScores.z1 = Math.max(p.zoneScores.z1, clamp100(msg.z1));
+        p.zoneScores.z2 = Math.max(p.zoneScores.z2, clamp100(msg.z2));
+        p.zoneScores.z3 = Math.max(p.zoneScores.z3, clamp100(msg.z3));
+        recalcTotalScore(p);
         syncRoom(r);
         break;
       }
@@ -493,7 +775,7 @@ wss.on('connection', (ws) => {
 
       case 'expr': {
         if (!p) return;
-        const VALID = ['auto', 'happy', 'normal', 'calm', 'wink', 'surprised', 'angry', 'sad', 'love'];
+        const VALID = ['auto', 'happy', 'normal', 'calm', 'wink', 'surprised', 'angry', 'sad', 'love', 'shy', 'cat', 'pout', 'sing'];
         const e = String(msg.e || 'auto');
         if (!VALID.includes(e)) return;
         const d = Math.max(0, Math.min(10, +msg.d || 0));
@@ -521,7 +803,8 @@ wss.on('connection', (ws) => {
           }
         }
 
-        p.score += gain;
+        p.quizScore = (p.quizScore || 0) + gain;
+        recalcTotalScore(p);
         r.res.set(p.id, gain);
         sendJson(ws, { t: 'ack', i: r.qi });
 
@@ -545,7 +828,8 @@ wss.on('connection', (ws) => {
         r.mode = 'quiz';
 
         for (const q of r.players.values()) {
-          q.score = 0;
+          q.quizScore = 0;
+          recalcTotalScore(q);
         }
 
         syncRoom(r);
@@ -564,7 +848,8 @@ wss.on('connection', (ws) => {
       case 'reset': {
         if (ws.role !== 'host' || !r) return;
         for (const q of r.players.values()) {
-          q.score = 0;
+          q.quizScore = 0;
+          recalcTotalScore(q);
         }
         syncRoom(r);
         break;
@@ -578,10 +863,15 @@ wss.on('connection', (ws) => {
 
     if (ws.role === 'host') {
       if (r.host === ws) r.host = null;
+    } else if (ws.role === 'spectator') {
+      if (r.spectators) r.spectators.delete(ws);
+    } else if (ws.role === 'projector') {
+      onZ3SocketClosed(r, ws);
     } else if (ws.player) {
       r.players.delete(ws.player.id);
       broadcastToPlayers(r, { t: 'left', id: ws.player.id });
       syncRoom(r);
+      onZ3PlayerLeft(r, ws.player.id, z3Ctx);
 
       if (r.qOpen && r.players.size && [...r.players.values()].every((q) => q.answered)) {
         closeQuestion(r);
@@ -593,12 +883,19 @@ wss.on('connection', (ws) => {
 // Broadcast snapshot posisi pemain secara berkala (10 Hz)
 setInterval(() => {
   for (const r of rooms.values()) {
-    if (!r.dirty || !r.players.size) continue;
+    tickZ3(r, z3Ctx);
+    const snapPlayers = r.z3 && r.z3.enabled ? getZ3SnapshotPlayers(r) : [...r.players.values()];
+    if (!r.dirty || !snapPlayers.length) continue;
     r.dirty = false;
-    broadcastToPlayers(r, {
+    const snapMsg = {
       t: 'snap',
-      p: [...r.players.values()].map((q) => [q.id, +q.x.toFixed(2), +q.z.toFixed(2)]),
-    });
+      p: snapPlayers.map((q) => [q.id, +q.x.toFixed(2), +q.z.toFixed(2)]),
+    };
+    if (r.z3 && r.z3.enabled) {
+      broadcastZ3(r, z3Ctx, snapMsg);
+    } else {
+      broadcastToPlayers(r, snapMsg);
+    }
   }
 }, GAME_CONFIG.TICK_INTERVAL_MS);
 

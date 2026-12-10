@@ -1,33 +1,466 @@
-<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CELLBOUND · Dashboard Guru</title>
-<style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#04141f;color:#e8fbff;font-family:system-ui,sans-serif;padding:20px}
-h1{margin:0 0 4px;font-size:22px}.mut{color:#8fb7c4;font-size:13px}.card{background:#06202e;border:1px solid #1d5b70;border-radius:16px;padding:18px;margin:14px 0}
-.code{font-size:56px;font-weight:800;letter-spacing:.2em;color:#4ff0d0}button{font:600 14px system-ui;background:#4ff0d0;color:#032a30;border:0;border-radius:99px;padding:10px 18px;cursor:pointer;margin:4px 6px 0 0}button.alt{background:transparent;color:#e8fbff;border:1px solid #2a7189}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 8px;border-bottom:1px solid #12384a;text-align:left}.bar{height:7px;background:#12384a;border-radius:9px;overflow:hidden;min-width:80px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#4ff0d0,#ffb347)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:800px){.grid{grid-template-columns:1fr}}#cur{background:#0a3347;border-left:3px solid #ffb347;padding:10px;border-radius:8px;margin-top:10px;display:none}</style></head><body>
-<h1>CELLBOUND · Dashboard Guru</h1><div class="mut" id="st">Menghubungkan ke server...</div>
-<div class="card"><div class="mut">KODE KELAS</div><div class="code" id="code">-----</div><div class="mut">Siswa membuka: <b id="url"></b></div>
-<div style="margin-top:10px"><button id="start">▶ Mulai Kuis Balapan</button><button class="alt" id="stop">■ Hentikan Kuis</button><button class="alt" id="reset">↺ Reset Skor</button><button class="alt" id="copy">Salin tautan</button></div><div id="cur"></div></div>
-<div class="grid"><div class="card"><b>Siswa (<span id="n">0</span>)</b><table><thead><tr><th>#</th><th>Nama</th><th>Organel ditemukan</th><th>Skor</th></tr></thead><tbody id="tb"></tbody></table></div>
-<div class="card"><b>Analisis soal</b><div class="mut">Soal yang sering salah muncul di sini setelah kuis berjalan.</div><table><thead><tr><th>Soal</th><th>Benar</th></tr></thead><tbody id="ls"></tbody></table></div></div>
-<script>
-const NM={membran:'Membran sel',sitoplasma:'Sitoplasma',nukleus:'Nukleus',nukleolus:'Nukleolus',ribosom:'Ribosom',rer:'RE kasar',rehalus:'RE halus',golgi:'Badan Golgi',vesikel:'Vesikel',mitokondria:'Mitokondria',lisosom:'Lisosom',peroksisom:'Peroksisom',sentriol:'Sentriol'};
-const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),strip=s=>String(s).replace(/<[^>]+>/g,'');
-let ws,code=sessionStorage.cbCode||'',stats=[];
-function conn(){
- const wsUrl=window.CB_WS_URL||new URLSearchParams(location.search).get('ws')||((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
- ws=new WebSocket(wsUrl);
- ws.onopen=()=>{ws.send(JSON.stringify({t:'host',code}));$('st').textContent='Terhubung.'};
- ws.onclose=()=>{$('st').textContent='Terputus. Mencoba lagi...';setTimeout(conn,2000)};
- ws.onmessage=e=>{const d=JSON.parse(e.data);
-  if(d.t==='hosted'){code=d.code;sessionStorage.cbCode=code;$('code').textContent=code;const u=location.origin+'/?kode='+code;$('url').textContent=u;$('copy').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(u);stats=d.stats||[];board(d.board);ls()}
-  else if(d.t==='board')board(d.board);
-  else if(d.t==='err')alert(d.m);
-  else if(d.t==='q'){$('cur').style.display='block';$('cur').innerHTML=`<b>Soal ${d.i+1}/${d.n}</b> (jawaban: ${NM[d.a]||d.a})<br>${strip(d.text)}`}
-  else if(d.t==='qres'){stats.push(d.stat);ls();board(d.board)}
-  else if(d.t==='final'){$('cur').innerHTML='<b>Kuis selesai.</b> Lihat peringkat di tabel.';board(d.board);if(d.stats){stats=d.stats;ls()}}}}
-function board(b){const L=b.slice().sort((x,y)=>y.score-x.score||y.found-x.found);$('n').textContent=L.length;
- $('tb').innerHTML=L.map((p,i)=>`<tr><td>${i+1}</td><td style="color:${esc(p.color)}">${esc(p.name)}</td><td><div class="bar"><i style="width:${p.found/13*100}%"></i></div><span class="mut">${p.found}/13</span></td><td><b>${p.score}</b></td></tr>`).join('')}
-function ls(){$('ls').innerHTML=stats.slice().sort((a,b)=>a.right/(a.total||1)-b.right/(b.total||1)).map(s=>`<tr><td>${esc(strip(s.text))}<div class="mut">Jawaban: ${NM[s.a]||s.a}</div></td><td>${s.right}/${s.total}</td></tr>`).join('')}
-const snd=t=>ws&&ws.readyState===1&&ws.send(JSON.stringify({t}));
-$('start').onclick=()=>snd('start');$('stop').onclick=()=>snd('stop');$('reset').onclick=()=>snd('reset');conn();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>CELLBOUND · Ruang Kendali Guru</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="ui-theme.css">
+  <style>
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--grad-aurora);
+      background-attachment: fixed;
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+    }
+
+    .shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: max(20px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom));
+    }
+
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(22px, 2.8vw, 28px);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: var(--r-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border-subtle);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+
+    .conn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+    }
+
+    .conn-pill.ok .conn-dot {
+      background: var(--state-ok);
+    }
+
+    .conn-pill.err .conn-dot {
+      background: var(--state-danger);
+    }
+
+    .session-card {
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .session-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .code-box {
+      padding: 14px 20px;
+      border-radius: var(--r-md);
+      background: var(--bg-abyss);
+      border: 1px solid var(--border-strong);
+      min-width: 210px;
+    }
+
+    .code-lbl {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ink-secondary);
+    }
+
+    .code {
+      margin-top: 4px;
+      font-family: var(--font-display);
+      font-size: clamp(38px, 5vw, 52px);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.16em;
+      color: var(--accent-cyan);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .session-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .url-row {
+      font-size: 14px;
+      color: var(--ink-secondary);
+      word-break: break-all;
+    }
+
+    .url-row b {
+      color: var(--ink-primary);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    #cur {
+      display: none;
+      margin-top: 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel-card {
+      padding: 18px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .panel-sub {
+      margin: 0 0 12px;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      line-height: 1.5;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--ink-secondary);
+      text-transform: uppercase;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-strong);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bar {
+      flex: 1;
+      height: 7px;
+      background: var(--bg-abyss);
+      border: 1px solid var(--border-subtle);
+      border-radius: 99px;
+      overflow: hidden;
+      min-width: 76px;
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      background: var(--accent-cyan);
+      transition: width 300ms var(--ease-out);
+    }
+
+    .empty-row {
+      color: var(--ink-secondary);
+      font-size: 13.5px;
+      padding: 18px 10px;
+      text-align: center;
+    }
+
+    @media (max-width: 860px) {
+      .session-grid {
+        grid-template-columns: 1fr;
+      }
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <div class="title-group">
+        <h1>CELLBOUND · Ruang Kendali Guru</h1>
+        <div class="conn-pill" id="st-pill">
+          <span class="conn-dot" aria-hidden="true"></span>
+          <span id="st">Menghubungkan ke server…</span>
+        </div>
+      </div>
+      <a class="cb-nav-btn is-back" href="/" data-nav-label="Kembali ke Layar Utama…"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M9 12h10"/></svg><span>Layar Utama</span></a>
+    </header>
+
+    <section class="cb-panel session-card" aria-label="Sesi Kelas">
+      <div class="session-grid">
+        <div class="code-box">
+          <div class="code-lbl">KODE KELAS</div>
+          <div class="code" id="code">-----</div>
+        </div>
+        <div class="session-meta">
+          <div class="url-row">Siswa membuka: <b id="url">Menyiapkan tautan…</b></div>
+          <div class="controls">
+            <button type="button" class="cb-btn" id="go-z1">Zona 1</button>
+            <button type="button" class="cb-btn" id="go-z2">Zona 2</button>
+            <button type="button" class="cb-btn" id="go-z3">Zona 3</button>
+            <button type="button" class="cb-btn cb-btn-amber" id="force-go" style="display:none">Lanjut Sekarang</button>
+            <button type="button" class="cb-btn cb-btn-amber" id="start">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+              <span>Kuis Balapan</span>
+            </button>
+            <button type="button" class="cb-btn cb-btn-ghost" id="stop">Hentikan Kuis</button>
+            <button type="button" class="cb-btn cb-btn-ghost" id="reset">Reset Skor</button>
+            <button type="button" class="cb-btn cb-btn-ghost" id="copy">Salin Tautan</button>
+            <a id="spec" class="cb-btn cb-btn-ghost" href="/spectator" target="_blank" rel="noopener">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Spectator 3D</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="cb-callout amber" id="cur"></div>
+    </section>
+
+    <section class="grid" aria-label="Data Siswa dan Analisis Soal">
+      <div class="cb-panel panel-card">
+        <div class="panel-head">
+          <h2>Siswa di Kelas</h2>
+          <span class="cb-badge cb-num"><span id="n">0</span> Siswa</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Nama</th>
+                <th>Organel Ditemukan</th>
+                <th>Skor</th>
+                <th>Pantau</th>
+              </tr>
+            </thead>
+            <tbody id="tb">
+              <tr><td colspan="5" class="empty-row">Belum ada siswa masuk. Bagikan kode kelas di atas agar siswa bisa bergabung.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="cb-panel panel-card">
+        <div class="panel-head">
+          <h2>Analisis Ketepatan Soal</h2>
+        </div>
+        <p class="panel-sub">Soal dengan tingkat kesalahan tertinggi muncul paling atas setelah kuis berjalan.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Soal</th>
+                <th>Benar</th>
+              </tr>
+            </thead>
+            <tbody id="ls">
+              <tr><td colspan="2" class="empty-row">Belum ada data kuis. Tekan <b>Mulai Kuis Balapan</b> saat siswa sudah siap.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="ui-transition.js"></script>
+  <script>
+    const NM = { membran: 'Membran sel', sitoplasma: 'Sitoplasma', nukleus: 'Nukleus', nukleolus: 'Nukleolus', ribosom: 'Ribosom', rer: 'RE kasar', rehalus: 'RE halus', golgi: 'Badan Golgi', vesikel: 'Vesikel', mitokondria: 'Mitokondria', lisosom: 'Lisosom', peroksisom: 'Peroksisom', sentriol: 'Sentriol' };
+    const $ = i => document.getElementById(i);
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const strip = s => String(s).replace(/<[^>]+>/g, '');
+    let ws, code = sessionStorage.cbCode || '', stats = [];
+
+    function setConn(state, text) {
+      const pill = $('st-pill');
+      if (pill) pill.className = 'conn-pill ' + state;
+      $('st').textContent = text;
+    }
+
+    function conn() {
+      const wsUrl = window.CB_WS_URL || new URLSearchParams(location.search).get('ws') || ((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+      ws = new WebSocket(wsUrl);
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ t: 'host', code }));
+        setConn('ok', 'Terhubung ke server');
+      };
+      ws.onclose = () => {
+        setConn('err', 'Terputus. Menghubungkan ulang…');
+        setTimeout(conn, 2000);
+      };
+      ws.onmessage = e => {
+        const d = JSON.parse(e.data);
+        if (d.t === 'hosted') {
+          code = d.code;
+          sessionStorage.cbCode = code;
+          $('code').textContent = code;
+          const u = location.origin + '/?kode=' + code;
+          $('url').textContent = u;
+          $('spec').href = '/spectator?kode=' + encodeURIComponent(code);
+          $('copy').onclick = () => {
+            if (navigator.clipboard) {
+              navigator.clipboard.writeText(u);
+              $('copy').textContent = 'Tautan Tersalin';
+              setTimeout(() => { $('copy').textContent = 'Salin Tautan'; }, 2000);
+            }
+          };
+          stats = d.stats || [];
+          board(d.board);
+          ls();
+          $('cur').style.display = 'flex';
+          $('cur').innerHTML = d.mode === 'explore'
+            ? '<div><b>Sesi Eksplorasi Aktif.</b> Siswa sedang menjelajahi 13 organel. Siswa yang selesai lebih dulu otomatis masuk Mode Spectator.</div>'
+            : '<div><b>Ruang Tunggu Aktif.</b> Siswa yang bergabung masuk Mode Spectator sampai kamu menekan <b>Mulai Sesi Eksplorasi</b> atau <b>Mulai Kuis Balapan</b>.</div>';
+        } else if (d.t === 'zone_wait') {
+          $('cur').style.display = 'flex';
+          $('cur').innerHTML = `<div><b>Menunggu Siswa di Zona ${d.zone} (${d.readyCount}/${d.total} siap).</b> Semua siswa ditahan di Ruang Tunggu sampai semuanya siap, atau tekan <b>Lanjut Sekarang</b>.</div>`;
+          if ($('force-go')) $('force-go').style.display = 'inline-flex';
+        } else if (d.t === 'zone_go') {
+          $('cur').style.display = 'flex';
+          $('cur').innerHTML = `<div><b>🚀 Zona ${d.zone} Dimulai Serentak!</b> Siswa yang selesai lebih dulu otomatis masuk Mode Spectator menunggu teman lain.</div>`;
+          if ($('force-go')) $('force-go').style.display = 'none';
+        } else if (d.t === 'mode') {
+          $('cur').style.display = 'flex';
+          if (d.mode === 'explore') {
+            $('cur').innerHTML = '<div><b>Sesi Eksplorasi Dimulai!</b> Siswa sedang menjelajah. Siswa yang selesai otomatis masuk Mode Spectator menunggu teman lain.</div>';
+          }
+        } else if (d.t === 'all_done') {
+          $('cur').style.display = 'flex';
+          $('cur').innerHTML = `<div><b>🎉 Semua Siswa Selesai${d.zone ? ' di Zona ' + d.zone : ''} (${d.doneCount}/${d.total})!</b> Pilih zona berikutnya atau tekan <b>Kuis Balapan</b>.</div>`;
+        } else if (d.t === 'board') {
+          board(d.board);
+        } else if (d.t === 'err') {
+          alert(d.m);
+        } else if (d.t === 'q') {
+          $('cur').style.display = 'flex';
+          $('cur').innerHTML = `<div><b>Soal ${d.i + 1}/${d.n}</b> (Jawaban: ${NM[d.a] || d.a})<br>${strip(d.text)}</div>`;
+        } else if (d.t === 'qres') {
+          stats.push(d.stat);
+          ls();
+          board(d.board);
+        } else if (d.t === 'final') {
+          $('cur').innerHTML = '<div><b>Kuis selesai.</b> Lihat peringkat akhir siswa pada tabel di bawah.</div>';
+          board(d.board);
+          if (d.stats) { stats = d.stats; ls(); }
+        }
+      };
+    }
+
+    function board(b) {
+      const L = b.slice().sort((x, y) => y.score - x.score || y.found - x.found);
+      $('n').textContent = L.length;
+      if (!L.length) {
+        $('tb').innerHTML = '<tr><td colspan="5" class="empty-row">Belum ada siswa masuk. Bagikan kode kelas di atas agar siswa bisa bergabung.</td></tr>';
+        return;
+      }
+      $('tb').innerHTML = L.map((p, i) => `<tr>
+        <td class="cb-num">${i + 1}</td>
+        <td style="font-weight:700;color:${esc(p.color)}">${esc(p.name)}</td>
+        <td><div class="bar-wrap"><div class="bar"><i style="width:${(p.found / 13) * 100}%"></i></div><span class="cb-num" style="font-size:12.5px;color:var(--ink-secondary)">${p.found}/13</span></div></td>
+        <td class="cb-num"><b>${p.score}</b><div style="font-size:11px;color:var(--ink-muted);margin-top:2px">Z1:${p.z1 || 0} · Z2:${p.z2 || 0} · Z3:${p.z3 || 0} · K:${p.quiz || 0}</div></td>
+        <td><a class="cb-btn cb-btn-ghost cb-btn-sm" href="/spectator?kode=${encodeURIComponent(code)}&follow=${p.id}" target="_blank" rel="noopener">Ikuti 3D</a></td>
+      </tr>`).join('');
+    }
+
+    function ls() {
+      if (!stats.length) {
+        $('ls').innerHTML = '<tr><td colspan="2" class="empty-row">Belum ada data kuis. Tekan <b>Mulai Kuis Balapan</b> saat siswa sudah siap.</td></tr>';
+        return;
+      }
+      $('ls').innerHTML = stats
+        .slice()
+        .sort((a, b) => a.right / (a.total || 1) - b.right / (b.total || 1))
+        .map(s => `<tr><td>${esc(strip(s.text))}<div style="font-size:12.5px;color:var(--ink-secondary);margin-top:2px">Jawaban: ${NM[s.a] || s.a}</div></td><td class="cb-num"><b>${s.right}/${s.total}</b></td></tr>`)
+        .join('');
+    }
+
+    const snd = (t, extra = {}) => ws && ws.readyState === 1 && ws.send(JSON.stringify({ t, ...extra }));
+    $('go-z1').onclick = () => snd('set_zone', { zone: 1 });
+    $('go-z2').onclick = () => snd('set_zone', { zone: 2 });
+    $('go-z3').onclick = () => snd('set_zone', { zone: 3 });
+    $('force-go').onclick = () => snd('force_zone_go');
+    $('start').onclick = () => snd('start');
+    $('stop').onclick = () => snd('stop');
+    $('reset').onclick = () => snd('reset');
+    conn();
+  </script>
+</body>
+</html>

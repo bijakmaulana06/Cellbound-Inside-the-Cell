@@ -2,17 +2,32 @@
 // Dipakai di in-game (Zona 1): memuat karakter bawaan Cellcy (FBX) atau karakter MMD
 // dari direktori public/models/mmd/ melalui menu Pilih Karakter.
 (() => {
-    const DEFAULT_CHAR = {
-        id: 'cellcy-default',
-        name: 'Cellcy',
-        subtitle: 'Karakter Bawaan · FBX Rig',
-        type: 'fbx',
-        format: 'FBX',
-        icon: '🚀',
-        url: 'models/cellcy_full_rigged.fbx',
-        parts: ['models/cellcy_full_rigged.fbx.part0', 'models/cellcy_full_rigged.fbx.part1'],
-        builtin: true
-    };
+    const PERF = window.CB_PERF || {};
+    const IS_MOBILE = !!PERF.isMobile;
+    const DEFAULT_CHAR = PERF.useLightDefaultChar
+        ? {
+            id: 'cellcy-default',
+            name: 'Cellcy',
+            subtitle: 'Karakter Ringan Mobile · GLB Rig',
+            type: 'glb',
+            format: 'GLB',
+            icon: '🚀',
+            url: 'models/Cellcy.glb',
+            parts: null,
+            chibi: true,
+            builtin: true
+        }
+        : {
+            id: 'cellcy-default',
+            name: 'Cellcy',
+            subtitle: 'Karakter Bawaan · FBX Rig',
+            type: 'fbx',
+            format: 'FBX',
+            icon: '🚀',
+            url: 'models/cellcy_full_rigged.fbx',
+            parts: ['models/cellcy_full_rigged.fbx.part0', 'models/cellcy_full_rigged.fbx.part1'],
+            builtin: true
+        };
     const BUILTIN_CHARS = [
         DEFAULT_CHAR,
         {
@@ -23,6 +38,30 @@
             format: 'GLB',
             icon: '🤖',
             url: 'models/Nucleo_Complete.glb',
+            builtin: true
+        },
+        {
+            id: 'cellcy-human',
+            name: 'cellcy (kalo jadi manusia)',
+            subtitle: 'Cyberpop Idol · GLB Rig + 26 Ekspresi',
+            type: 'glb',
+            format: 'GLB',
+            icon: '🎀',
+            url: 'models/cellcy_rigged_draco_webp.glb',
+            chibi: false,
+            anime: true,
+            builtin: true
+        },
+        {
+            id: 'miko',
+            name: 'Miko',
+            subtitle: 'Anime Cyber Idol · GLB Rig + 24 Ekspresi',
+            type: 'glb',
+            format: 'GLB',
+            icon: '🎧',
+            url: 'models/Miko.glb',
+            chibi: false,
+            anime: true,
             builtin: true
         }
     ];
@@ -44,22 +83,23 @@
 
     // ---------- aura ganda + piringan glow + bayangan kontak ----------
     const aura = new T.Mesh(
-        new T.TorusGeometry(1.38, .055, 10, 56),
+        new T.TorusGeometry(1.38, .055, IS_MOBILE ? 6 : 10, IS_MOBILE ? 24 : 56),
         new T.MeshBasicMaterial({ color: 0x4ff0d0, transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending })
     );
     aura.rotation.x = -Math.PI / 2; aura.position.y = .07; aura.renderOrder = 2; P.add(aura);
 
     const auraOuter = new T.Mesh(
-        new T.RingGeometry(1.52, 1.62, 48, 1, 0, Math.PI * 1.35),
+        new T.RingGeometry(1.52, 1.62, IS_MOBILE ? 24 : 48, 1, 0, Math.PI * 1.35),
         new T.MeshBasicMaterial({ color: 0xb588ff, transparent: true, opacity: .38, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending })
     );
     auraOuter.rotation.x = -Math.PI / 2; auraOuter.position.y = .08; auraOuter.renderOrder = 2; P.add(auraOuter);
 
     const glowPad = (() => {
-        const c = document.createElement('canvas'); c.width = c.height = 128;
-        const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+        const c = document.createElement('canvas'); c.width = c.height = IS_MOBILE ? 64 : 128;
+        const h = c.width / 2;
+        const g = c.getContext('2d'), r = g.createRadialGradient(h, h, 2, h, h, h - 2);
         r.addColorStop(0, 'rgba(79,240,208,.40)'); r.addColorStop(.5, 'rgba(140,110,255,.14)'); r.addColorStop(1, 'rgba(79,240,208,0)');
-        g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+        g.fillStyle = r; g.fillRect(0, 0, c.width, c.height);
         const m = new T.Mesh(
             new T.PlaneGeometry(3.4, 3.4),
             new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: .72 })
@@ -68,24 +108,26 @@
     })(); P.add(glowPad);
 
     const sh = (() => {
-        const c = document.createElement('canvas'); c.width = c.height = 128;
-        const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 4, 64, 64, 62);
+        const c = document.createElement('canvas'); c.width = c.height = IS_MOBILE ? 64 : 128;
+        const h = c.width / 2;
+        const g = c.getContext('2d'), r = g.createRadialGradient(h, h, 2, h, h, h - 2);
         r.addColorStop(0, 'rgba(0,0,0,.62)'); r.addColorStop(.5, 'rgba(0,0,0,.3)'); r.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+        g.fillStyle = r; g.fillRect(0, 0, c.width, c.height);
         const m = new T.Mesh(new T.PlaneGeometry(2.7, 2.2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, opacity: .92 }));
         m.rotation.x = -Math.PI / 2; m.position.y = .025; m.renderOrder = 1; return m;
     })(); P.add(sh);
 
     // partikel kunang-kunang bio-luminesen yang mengorbit karakter
-    const MOTE_N = 18, moteG = new T.BufferGeometry(), moteP = new Float32Array(MOTE_N * 3), moteSeed = [];
+    const MOTE_N = PERF.moteCount || 18, moteG = new T.BufferGeometry(), moteP = new Float32Array(MOTE_N * 3), moteSeed = [];
     for (let i = 0; i < MOTE_N; i++) moteSeed.push({ a: i / MOTE_N * Math.PI * 2, r: 1.05 + Math.random() * .95, y: .5 + Math.random() * 3.8, sp: .6 + Math.random() * .9, ph: Math.random() * 6.28 });
     moteG.setAttribute('position', new T.BufferAttribute(moteP, 3));
     const motes = new T.Points(moteG, new T.PointsMaterial({ color: 0xa8fff4, size: .2, transparent: true, opacity: .68, blending: T.AdditiveBlending, depthWrite: false }));
     motes.renderOrder = 4; P.add(motes);
 
     // riak langkah (step ripples) di lantai sitoplasma
-    const ripples = [], ripGeo = new T.RingGeometry(.32, .46, 28);
+    const ripples = [], ripGeo = new T.RingGeometry(.32, .46, IS_MOBILE ? 16 : 28);
     function spawnRipple() {
+        if (PERF.enableRipples === false) return;
         if (typeof S === 'undefined' || !S) return;
         const m = new T.Mesh(ripGeo, new T.MeshBasicMaterial({ color: aura.material.color.clone(), transparent: true, opacity: .52, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending }));
         m.rotation.x = -Math.PI / 2; m.position.set(P.position.x, .05, P.position.z); m.renderOrder = 2;
@@ -96,7 +138,8 @@
 
     // ---------- indikator memuat ----------
     const badge = document.createElement('div');
-    badge.style.cssText = 'position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;pointer-events:none;background:rgba(6,30,44,.92);border:1px solid #1d5b70;border-radius:999px;padding:8px 16px;font:600 12px Sora,system-ui,sans-serif;color:#8fb7c4;display:none';
+    badge.id = 'char-load-badge';
+    badge.style.cssText = 'position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;pointer-events:none;background:var(--surface-1-alpha,#091e2c);border:1px solid var(--border-strong,#2e6a8a);border-radius:10px;padding:8px 16px;font:600 13px var(--font-sans,system-ui,sans-serif);color:var(--ink-secondary,#9ec2d4);display:none';
     document.body.appendChild(badge);
     const showBadge = txt => { badge.textContent = txt; badge.style.display = 'block'; };
     const hideBadge = () => { badge.style.display = 'none'; };
@@ -120,21 +163,21 @@
     const BONE_SPEC = [
         [['センター', '腰', '下半身', 'center', 'waist', 'pelvis', 'ccbasepelvis', 'hips'], 'hips'],
         [['上半身', 'upperbody', 'spine01', 'spine'], 'spine'],
-        [['上半身2', 'upperbody2', 'spine02', 'spine1'], 'chest'],
+        [['上半身2', 'upperbody2', 'spine02', 'spine1', 'chest', 'upperchest'], 'chest'],
         [['首', 'neck01', 'neck'], 'neck'],
         [['頭', 'head'], 'head'],
         [['左肩', 'leftshoulder', 'claviclel', 'shoulderl'], 'lclav'],
         [['右肩', 'rightshoulder', 'clavicler', 'shoulderr'], 'rclav'],
-        [['左腕', 'leftarm', 'upperarml', 'arml'], 'larm', ['左ひじ', 'leftelbow', 'lowerarml', 'leftforearm', 'elbowl']],
-        [['右腕', 'rightarm', 'upperarmr', 'armr'], 'rarm', ['右ひじ', 'rightelbow', 'lowerarmr', 'rightforearm', 'elbowr']],
-        [['左ひじ', 'leftelbow', 'lowerarml', 'leftforearm', 'elbowl'], 'lfore'],
-        [['右ひじ', 'rightelbow', 'lowerarmr', 'rightforearm', 'elbowr'], 'rfore'],
+        [['左腕', 'leftarm', 'upperarml', 'arml'], 'larm', ['左ひじ', 'leftelbow', 'lowerarml', 'leftforearm', 'forearml', 'elbowl']],
+        [['右腕', 'rightarm', 'upperarmr', 'armr'], 'rarm', ['右ひじ', 'rightelbow', 'lowerarmr', 'rightforearm', 'forearmr', 'elbowr']],
+        [['左ひじ', 'leftelbow', 'lowerarml', 'leftforearm', 'forearml', 'elbowl'], 'lfore'],
+        [['右ひじ', 'rightelbow', 'lowerarmr', 'rightforearm', 'forearmr', 'elbowr'], 'rfore'],
         [['左手首', 'leftwrist', 'handl', 'lefthand', 'wristl'], 'lhand'],
         [['右手首', 'rightwrist', 'handr', 'righthand', 'wristr'], 'rhand'],
-        [['左足', 'leftleg', 'thighl', 'leftupleg', 'legl'], 'lup'],
-        [['右足', 'rightleg', 'thighr', 'rightupleg', 'legr'], 'rup'],
-        [['左ひざ', 'leftknee', 'calfl', 'kneel'], 'lknee'],
-        [['右ひざ', 'rightknee', 'calfr', 'kneer'], 'rknee'],
+        [['左足', 'mixamorigleftupleg', 'leftupleg', 'thighl', 'leftleg', 'legl'], 'lup'],
+        [['右足', 'mixamorigrightupleg', 'rightupleg', 'thighr', 'rightleg', 'legr'], 'rup'],
+        [['左ひざ', 'mixamorigleftleg', 'leftknee', 'calfl', 'shinl', 'kneel'], 'lknee'],
+        [['右ひざ', 'mixamorigrightleg', 'rightknee', 'calfr', 'shinr', 'kneer'], 'rknee'],
         [['左足首', 'leftankle', 'footl', 'leftfoot', 'anklel'], 'lfoot'],
         [['右足首', 'rightankle', 'footr', 'rightfoot', 'ankler'], 'rfoot']
     ];
@@ -542,7 +585,7 @@
         const meshScale = root.getWorldScale(new T.Vector3()).y || 1;
 
         // Kumpulkan tulang dinamis master (lewati klon duplikat FBXLoader yang namanya sama persis dengan induknya)
-        const clothRe = /(cape|cloak|cloth|mantle|scarf|ribbon|skirt|tail|ponytail|hair)/i;
+        const clothRe = /(cape|cloak|cloth|mantle|scarf|ribbon|skirt|tail|ponytail|hair|jacket|coat|hem|collar|headset_ear)/i;
         const dynBones = [];
         const dynSet = new Set();
         root.traverse(o => {
@@ -556,12 +599,14 @@
 
         // Bangun collider kapsul sederhana di punggung/pinggul/paha agar jubah tidak menembus tubuh saat berlari
         const byKey = {};
-        for (const d of (rigList || [])) byKey[d.k] = d.b;
+        for (const d of (rigList || [])) byKey[d.key || d.k] = d.b;
         const colliders = [];
-        const addCap = (bA, bB, rWorld, isLeg) => {
+        const addCap = (bA, bB, rWorld, isLeg, offA = null, offB = null, isHead = false) => {
             if (!bA) return;
             const pA = bA.getWorldPosition(new T.Vector3());
-            const pB = bB ? bB.getWorldPosition(new T.Vector3()) : pA.clone().add(new T.Vector3(0, -rWorld * .8, 0));
+            if (offA) pA.add(offA);
+            const pB = bB ? bB.getWorldPosition(new T.Vector3()) : pA.clone().add(offB || new T.Vector3(0, -rWorld * .8, 0));
+            if (bB && offB) pB.add(offB);
             const invM = bA.matrixWorld.clone().invert();
             const localA = pA.clone().applyMatrix4(invM);
             const localB = pB.clone().applyMatrix4(invM);
@@ -575,9 +620,13 @@
                 b: pB.clone(),
                 worldQ,
                 radius: rWorld,
-                isLeg: !!isLeg
+                isLeg: !!isLeg,
+                isHead: !!isHead
             });
         };
+        // Collider kepala & leher agar poni / rambut depan tidak pernah menembus wajah saat berjalan/lari!
+        addCap(byKey.head, null, .45, false, new T.Vector3(0, .16, .04), new T.Vector3(0, .44, -.04), true);
+        addCap(byKey.neck, byKey.head, .24, false, null, null, true);
         addCap(byKey.chest || byKey.spine, byKey.hips, .58, false);
         addCap(byKey.hips, null, .55, false);
         addCap(byKey.lup, byKey.lknee, .38, true);
@@ -598,7 +647,7 @@
                 const outW = restDist > 1e-4 ? diff.clone().divideScalar(restDist) : new T.Vector3(0, 0, -1);
                 const outLocal = outW.applyQuaternion(c.worldQ.clone().invert()).normalize();
                 const minR = restDist < fullR ? restDist * .98 : fullR;
-                const movePad = c.isLeg ? (c.radius * .22) : (c.radius * .06);
+                const movePad = c.isLeg ? (c.radius * .22) : (c.isHead ? (c.radius * .14) : (c.radius * .06));
                 list.push({ c, minR, movePad, outLocal });
             }
             return list;
@@ -663,18 +712,25 @@
                 if (worldLen < 1e-4) break;
 
                 const tipFrac = chainLen > 1 ? i / (chainLen - 1) : 1;
+                const isCapeBone = /(cape|cloak|mantle)/i.test(bone.name);
+                const isBangBone = /(bang|front_hair|hair_front|sidelock_inner|midside_front)/i.test(bone.name);
                 pts.push({
                     pos: tipW.clone(),
                     prev: tipW.clone(),
                     rest: tipW.clone(),
                     len: worldLen,
                     isChest: false,
-                    isCape: true,
+                    isCape: isCapeBone,
+                    isBang: isBangBone,
                     tipFrac,
-                    // Tuning jubah heroik (mengalir kuat saat lari/belok & melambai halus saat diam)
-                    stiffness: Math.max(.008, .030 - tipFrac * .022),
-                    drag: clamp(.11 - tipFrac * .055, .05, .12),
-                    gravity: .022 + tipFrac * .018,
+                    // Poni/rambut depan lebih kencang & stabil agar tidak pernah menembus dahi/mata saat lari!
+                    stiffness: isBangBone
+                        ? Math.max(.11, .24 - tipFrac * .11)
+                        : (isCapeBone ? Math.max(.008, .030 - tipFrac * .022) : Math.max(.022, .078 - tipFrac * .056)),
+                    drag: isBangBone
+                        ? clamp(.30 - tipFrac * .06, .22, .32)
+                        : (isCapeBone ? clamp(.11 - tipFrac * .055, .05, .12) : clamp(.22 - tipFrac * .07, .145, .25)),
+                    gravity: isBangBone ? .010 : (isCapeBone ? (.022 + tipFrac * .018) : (.026 + tipFrac * .018)),
                     cols: buildColliderList(tipW, worldLen)
                 });
 
@@ -684,8 +740,10 @@
                     localDir,
                     worldLen,
                     isChest: false,
-                    maxAngle: clamp(1.25 / Math.sqrt(chainLen), .42, .68),
-                    smoothRate: 22
+                    maxAngle: isBangBone
+                        ? clamp(.22 / Math.sqrt(chainLen), .08, .15)
+                        : (isCapeBone ? clamp(1.25 / Math.sqrt(chainLen), .42, .68) : clamp(.86 / Math.sqrt(chainLen), .22, .46)),
+                    smoothRate: isBangBone ? 26 : (isCapeBone ? 22 : 18)
                 });
             }
 
@@ -838,38 +896,199 @@
         applyLedCell(led, 'normal');
     }
 
-    // ---------- panel tombol ganti ekspresi di HUD (muncul otomatis untuk karakter ber-LED face) ----------
-    let exprBarEl = null;
+    // ---------- sistem 26 Morph Targets / 10 Pose Library Ekspresi (cellcy (kalo jadi manusia)) ----------
+    const MORPH_EXPRS = [
+        { id: 'auto',      label: 'Auto',      ico: '✨', w: {} },
+        { id: 'normal',    label: 'Neutral',   ico: '🙂', w: { Mouth_Smile: .38, Eye_Happy: .18, Brow_Up: .08 }, blink: true },
+        { id: 'happy',     label: 'Happy',     ico: '😊', w: { Expr_Happy: 1 } },
+        { id: 'wink',      label: 'Wink',      ico: '😉', w: { Expr_Wink: 1 } },
+        { id: 'surprised', label: 'Kaget',     ico: '😮', w: { Expr_Surprised: 1 }, blink: true },
+        { id: 'sad',       label: 'Sedih',     ico: '😢', w: { Expr_Sad: 1 }, blink: true },
+        { id: 'angry',     label: 'Marah',     ico: '😠', w: { Expr_Angry: 1 }, blink: true },
+        { id: 'shy',       label: 'Malu',      ico: '😳', w: { Expr_Shy: 1 }, blink: true },
+        { id: 'cat',       label: 'Cat :3',    ico: '😺', w: { Mouth_Cat: 1, Eye_Happy: .65, Brow_Up: .2 }, blink: true },
+        { id: 'pout',      label: 'Pout',      ico: '😤', w: { Mouth_Pout: 1, Cheek_Puff: .85, Brow_Angry: .35, Eye_Angry: .25 }, blink: true },
+        { id: 'sing',      label: 'Idol',      ico: '🎤', w: { Eye_Happy: .75, Brow_Up: .35, Mouth_Smile: .45 }, sing: true }
+    ];
+    const MORPH_BY_ID = new Map(MORPH_EXPRS.map(e => [e.id, e]));
+    let preferredMorphMode = 'auto';
+
+    const MORPH_JP_MAP = {
+        Blink: { 'まばたき': 1 },
+        Mouth_Smile: { '口角上げ': 1 },
+        Mouth_Open_A: { 'あ': 1 },
+        Mouth_I: { 'い': 1 },
+        Mouth_U: { 'う': 1 },
+        Mouth_E: { 'え': 1 },
+        Mouth_O: { 'お': 1 },
+        Eye_Happy: { 'にこり': .45 },
+        Brow_Up: { '上': 1 },
+        Brow_Angry: { '怒り': 1 },
+        Eye_Angry: { 'じと目': 1 },
+        Mouth_Cat: { 'ω': 1 },
+        Mouth_Pout: { 'ぷくー': 1 },
+        Cheek_Puff: { 'ぷくー': .85 },
+        Expr_Happy: { '笑い': 1, '口角上げ': 1, 'あ': .45 },
+        Expr_Wink: { 'ウィンク': 1, '口角上げ': 1 },
+        Expr_Surprised: { 'びっくり': 1, '上': 1, 'お': 1 },
+        Expr_Sad: { '困る': 1, '口角下げ': 1 },
+        Expr_Angry: { '怒り': 1, 'じと目': .85, 'へ': 1 },
+        Expr_Shy: { '照れ': 1, '困る': .4, '口角上げ': .35 }
+    };
+
+    function setupMorphFace(root, isClone = false) {
+        if (!root) return null;
+        const targets = [];
+        root.traverse(o => {
+            if (!o.isMesh || !o.morphTargetDictionary || !o.morphTargetInfluences) return;
+            const keys = Object.keys(o.morphTargetDictionary);
+            if (!keys.some(k => /^(Expr_|Blink|Mouth_|Eye_|Brow_|Cheek_|まばたき|笑い|ウィンク|びっくり|あ)/i.test(k))) return;
+            if (isClone) {
+                // pastikan tiap peer punya array morphTargetInfluences independen
+                o.morphTargetInfluences = o.morphTargetInfluences.slice();
+            }
+            targets.push({ mesh: o, dict: o.morphTargetDictionary, inf: o.morphTargetInfluences });
+        });
+        if (!targets.length) return null;
+        return {
+            targets,
+            mode: isClone ? 'auto' : (preferredMorphMode || 'auto'),
+            blinkT: 2.0 + Math.random() * 2.6,
+            blinkDur: 0,
+            burstKey: null,
+            burstT: 0,
+            moodT: 5 + Math.random() * 4,
+            moodKey: 'normal',
+            moodDur: 0
+        };
+    }
+
+    function updateMorphFace(mf, dt, t, speed, celebFrac) {
+        if (!mf || !mf.targets.length) return;
+        if (mf.burstT > 0) {
+            mf.burstT = Math.max(0, mf.burstT - dt);
+            if (mf.burstT <= 0) mf.burstKey = null;
+        }
+        let activeKey = 'normal';
+        if (celebFrac > 0.01) {
+            activeKey = 'sing';
+        } else if (mf.burstKey && mf.burstT > 0) {
+            activeKey = mf.burstKey;
+        } else if (mf.mode && mf.mode !== 'auto' && MORPH_BY_ID.has(mf.mode)) {
+            activeKey = mf.mode;
+        } else {
+            // mode Auto: ceria saat lari, sesekali wink/cat/shy saat diam
+            if (speed > 2.0) {
+                activeKey = 'happy';
+            } else if (mf.moodDur > 0) {
+                mf.moodDur -= dt;
+                activeKey = mf.moodKey;
+            } else {
+                mf.moodT -= dt;
+                if (mf.moodT <= 0) {
+                    const picks = ['happy', 'wink', 'cat', 'shy', 'happy'];
+                    mf.moodKey = picks[Math.floor(Math.random() * picks.length)];
+                    mf.moodDur = 2.0 + Math.random() * 1.6;
+                    mf.moodT = 5.0 + Math.random() * 5.0;
+                    activeKey = mf.moodKey;
+                } else {
+                    activeKey = 'normal';
+                }
+            }
+        }
+
+        const def = MORPH_BY_ID.get(activeKey) || MORPH_BY_ID.get('normal');
+        const desired = Object.assign({}, def.w || {});
+
+        // lip-sync hidup pada mode Idol / Selebrasi
+        if (def.sing) {
+            const s1 = Math.max(0, Math.sin(t * 9.5));
+            const s2 = Math.max(0, Math.cos(t * 6.2 + .8));
+            desired.Mouth_Open_A = .35 + s1 * .55;
+            desired.Mouth_I = s2 * .35;
+            desired.Mouth_O = Math.max(0, Math.sin(t * 4.7 + 1.5)) * .30;
+        }
+
+        // kedipan mata alami pada ekspresi yang membuka mata
+        let blinkVal = 0;
+        if (def.blink || activeKey === 'auto') {
+            mf.blinkT -= dt;
+            if (mf.blinkT <= 0) {
+                mf.blinkDur = .16;
+                mf.blinkT = 2.4 + Math.random() * 3.2;
+            }
+            if (mf.blinkDur > 0) {
+                mf.blinkDur = Math.max(0, mf.blinkDur - dt);
+                blinkVal = Math.sin((mf.blinkDur / .16) * Math.PI);
+            }
+        }
+        if (blinkVal > 0.01) desired.Blink = Math.max(desired.Blink || 0, blinkVal);
+
+        // Petakan nama morph Inggris -> alias Jepang MMD (seperti Miko.glb) secara otomatis
+        for (const k in desired) {
+            const jp = MORPH_JP_MAP[k];
+            if (!jp) continue;
+            const w = desired[k];
+            for (const jk in jp) {
+                desired[jk] = Math.max(desired[jk] || 0, w * jp[jk]);
+            }
+        }
+
+        const kLerp = 1 - Math.exp(-Math.min(dt, .05) * 14);
+        for (let ti = 0; ti < mf.targets.length; ti++) {
+            const tg = mf.targets[ti];
+            const dict = tg.dict, inf = tg.inf;
+            for (const name in dict) {
+                const idx = dict[name];
+                const goal = desired[name] || 0;
+                inf[idx] += (goal - inf[idx]) * kLerp;
+                if (Math.abs(inf[idx] - goal) < 0.002) inf[idx] = goal;
+            }
+        }
+    }
+
+    // ---------- panel tombol ganti ekspresi di HUD (otomatis untuk Nucleo LED & Cellcy Human 26 Morph) ----------
+    let exprBarEl = null, exprBarKind = '';
+    function getActiveExprCtrl() {
+        if (!mmdExtra) return null;
+        if (mmdExtra.morphFace) return { kind: 'morph', list: MORPH_EXPRS, map: MORPH_BY_ID, ctrl: mmdExtra.morphFace };
+        if (mmdExtra.ledFace) return { kind: 'led', list: LED_EXPRS, map: LED_BY_ID, ctrl: mmdExtra.ledFace };
+        return null;
+    }
     function syncExprBar() {
         const hud = document.getElementById('hud');
         if (!hud) return;
-        const led = mmdExtra && mmdExtra.ledFace;
-        if (!led) {
+        const active = getActiveExprCtrl();
+        if (!active) {
             if (exprBarEl) exprBarEl.style.display = 'none';
             return;
         }
-        if (!exprBarEl) {
-            exprBarEl = document.createElement('div');
-            exprBarEl.id = 'hud-expr';
-            exprBarEl.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px solid rgba(125,211,252,.16);pointer-events:auto';
+        if (!exprBarEl || exprBarKind !== active.kind) {
+            if (!exprBarEl) {
+                exprBarEl = document.createElement('div');
+                exprBarEl.id = 'hud-expr';
+                exprBarEl.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px solid rgba(125,211,252,.16);pointer-events:auto';
+                hud.appendChild(exprBarEl);
+                exprBarEl.addEventListener('click', ev => {
+                    const btn = ev.target.closest('button[data-expr]');
+                    if (!btn) return;
+                    window.setCharExpression(btn.dataset.expr);
+                });
+            }
+            exprBarKind = active.kind;
+            const cols = active.list.length > 9 ? 6 : active.list.length;
             exprBarEl.innerHTML =
                 '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;font-size:10px;color:var(--mut);letter-spacing:.4px">' +
                 '<span>EKSPRESI · <b id="hud-expr-lbl" style="color:#4ff0d0">Auto</b></span>' +
                 '<span style="opacity:.75">Tombol X</span></div>' +
-                '<div id="hud-expr-row" style="display:grid;grid-template-columns:repeat(9,1fr);gap:3px">' +
-                LED_EXPRS.map(e =>
+                `<div id="hud-expr-row" style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:3px">` +
+                active.list.map(e =>
                     `<button type="button" data-expr="${e.id}" title="${e.label}" style="padding:3px 0;font-size:13px;line-height:1.2;border-radius:6px;border:1px solid rgba(125,211,252,.22);background:rgba(8,36,52,.78);color:#e8fbff;cursor:pointer;transition:.12s">${e.ico}</button>`
                 ).join('') + '</div>';
-            hud.appendChild(exprBarEl);
-            exprBarEl.addEventListener('click', ev => {
-                const btn = ev.target.closest('button[data-expr]');
-                if (!btn) return;
-                window.setCharExpression(btn.dataset.expr);
-            });
         }
         exprBarEl.style.display = 'block';
-        const mode = led.mode || 'auto';
-        const def = LED_BY_ID.get(mode) || LED_EXPRS[0];
+        const mode = active.ctrl.mode || 'auto';
+        const def = active.map.get(mode) || active.list[0];
         const lbl = document.getElementById('hud-expr-lbl');
         if (lbl) lbl.textContent = def.label;
         exprBarEl.querySelectorAll('button[data-expr]').forEach(btn => {
@@ -881,46 +1100,138 @@
     }
 
     window.setCharExpression = (id, durationSec = 0) => {
-        const led = mmdExtra && mmdExtra.ledFace;
-        const key = LED_BY_ID.has(id) ? id : 'auto';
+        const active = getActiveExprCtrl();
+        const key = (active && active.map.has(id)) ? id : (LED_BY_ID.has(id) || MORPH_BY_ID.has(id) ? id : 'auto');
         if (typeof window.mpSendExpr === 'function') window.mpSendExpr(key, durationSec);
-        if (!led) return;
+        if (!active) return;
+        const c = active.ctrl;
         if (durationSec > 0 && key !== 'auto') {
-            led.burstKey = key;
-            led.burstT = durationSec;
-            applyLedCell(led, key);
+            c.burstKey = key;
+            c.burstT = durationSec;
+            if (active.kind === 'led') applyLedCell(c, key);
             return;
         }
-        preferredLedMode = key;
-        led.mode = key;
-        led.burstKey = null;
-        led.burstT = 0;
-        if (key !== 'auto') applyLedCell(led, key);
+        if (active.kind === 'morph') preferredMorphMode = key;
+        else preferredLedMode = key;
+        c.mode = key;
+        c.burstKey = null;
+        c.burstT = 0;
+        if (active.kind === 'led' && key !== 'auto') applyLedCell(c, key);
         syncExprBar();
     };
-    window.getCharExpression = () => preferredLedMode || 'auto';
+    window.getCharExpression = () => {
+        const active = getActiveExprCtrl();
+        return active ? (active.ctrl.mode || 'auto') : (preferredLedMode || 'auto');
+    };
 
     // pintasan keyboard: X untuk ganti ekspresi, 1-4 (emote) juga memicu ekspresi wajah
     addEventListener('keydown', e => {
         if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-        const led = mmdExtra && mmdExtra.ledFace;
-        if (!led) return;
+        const active = getActiveExprCtrl();
+        if (!active) return;
         if (e.key === 'x' || e.key === 'X') {
-            const idx = LED_EXPRS.findIndex(x => x.id === (led.mode || 'auto'));
-            const next = LED_EXPRS[(idx + 1) % LED_EXPRS.length];
+            const idx = active.list.findIndex(x => x.id === (active.ctrl.mode || 'auto'));
+            const next = active.list[(idx + 1) % active.list.length];
             window.setCharExpression(next.id);
-            if (typeof toast === 'function') toast(`Ekspresi Nucleo: <b>${next.ico} ${next.label}</b>`, false, 1400);
+            if (typeof toast === 'function') toast(`Ekspresi ${esc(activeChar ? activeChar.name : 'Karakter')}: <b>${next.ico} ${next.label}</b>`, false, 1400);
         } else if (/^[1-4]$/.test(e.key)) {
-            const emoMap = { '1': 'happy', '2': 'wink', '3': 'surprised', '4': 'love' };
+            const emoMap = active.kind === 'morph'
+                ? { '1': 'happy', '2': 'wink', '3': 'surprised', '4': 'sing' }
+                : { '1': 'happy', '2': 'wink', '3': 'surprised', '4': 'love' };
             window.setCharExpression(emoMap[e.key], 2.5);
         }
     });
 
-    function setupFbxExtras(root, rigList, isClone = false) {
-        const physics = setupFbxClothPhysics(root, rigList);
+    // ---------- pemutar animasi GLB bawaan (Idle / Walk / Run dengan KawaiiPhysics dari Blender) ----------
+    function setupGlbClipPlayer(root, rawClips) {
+        if (!root || !Array.isArray(rawClips) || !rawClips.length || !T.AnimationMixer) return null;
+        const pick = re => rawClips.find(c => c && re.test(String(c.name || '')));
+        const idleSrc = pick(/idle/i);
+        const walkSrc = pick(/walk/i);
+        const runSrc  = pick(/run/i);
+        if (!idleSrc && !walkSrc && !runSrc) return null;
+
+        // Buang track morphTargetInfluences agar sistem 26 ekspresi + kedipan mata HUD tetap bebas bekerja!
+        const stripMorph = clip => {
+            if (!clip) return null;
+            const tracks = (clip.tracks || []).filter(tr => !/morphTargetInfluences/i.test(String(tr.name || '')));
+            return new T.AnimationClip(clip.name, clip.duration, tracks);
+        };
+        const mixer = new T.AnimationMixer(root);
+        const mkAct = (src, w0) => {
+            const c = stripMorph(src);
+            if (!c) return null;
+            const a = mixer.clipAction(c);
+            a.setLoop(T.LoopRepeat, Infinity);
+            a.enabled = true;
+            a.setEffectiveTimeScale(1);
+            a.setEffectiveWeight(w0);
+            a.play();
+            return a;
+        };
+        const idleAct = mkAct(idleSrc || walkSrc || runSrc, 1);
+        const walkAct = mkAct(walkSrc, 0);
+        const runAct  = mkAct(runSrc, 0);
+        mixer.update(0.016);
+        return { mixer, idleAct, walkAct, runAct, wIdle: 1, wWalk: 0, wRun: 0 };
+    }
+
+    function updateGlbClipPlayer(cp, dt, speed, effMove) {
+        if (!cp || !cp.mixer) return;
+        const step = Math.min(dt, .05);
+        // Transisi super halus antara Idle (<0.25) -> Walk (0.25..4.2) -> Run (>=4.2)
+        let tIdle = 0, tWalk = 0, tRun = 0;
+        if (speed < .22 && effMove < .14) {
+            tIdle = 1;
+        } else if (speed < 4.2 && cp.walkAct) {
+            const f = clamp((Math.max(speed, effMove * 2.4) - .15) / 2.2, 0, 1);
+            tIdle = 1 - f;
+            tWalk = f;
+        } else if (cp.runAct) {
+            const f = clamp((speed - 3.2) / 2.6, 0, 1);
+            tWalk = cp.walkAct ? (1 - f) : 0;
+            tRun  = cp.walkAct ? f : 1;
+        } else if (cp.walkAct) {
+            tWalk = 1;
+        } else {
+            tIdle = 1;
+        }
+        const k = 1 - Math.exp(-step * 10);
+        cp.wIdle += (tIdle - cp.wIdle) * k;
+        cp.wWalk += (tWalk - cp.wWalk) * k;
+        cp.wRun  += (tRun  - cp.wRun)  * k;
+        const sum = cp.wIdle + cp.wWalk + cp.wRun || 1;
+        if (cp.idleAct) {
+            cp.idleAct.setEffectiveWeight(cp.wIdle / sum);
+            cp.idleAct.setEffectiveTimeScale(1.0);
+        }
+        if (cp.walkAct) {
+            cp.walkAct.setEffectiveWeight(cp.wWalk / sum);
+            cp.walkAct.setEffectiveTimeScale(clamp(.78 + speed * .14, .75, 1.35));
+        }
+        if (cp.runAct) {
+            cp.runAct.setEffectiveWeight(cp.wRun / sum);
+            cp.runAct.setEffectiveTimeScale(clamp(.88 + speed * .055, .88, 1.35));
+        }
+        cp.mixer.update(step);
+    }
+
+    function setupFbxExtras(root, rigList, isClone = false, rawClips = null) {
+        const clipPlayer = setupGlbClipPlayer(root, rawClips);
+        // Jika model punya animasi KawaiiPhysics bawaan (Idle/Walk/Run), jangan ditimpa solver kain/dada prosedural!
+        let chestSprings = null;
+        if (!clipPlayer && root) {
+            let skinned = null;
+            root.traverse(o => { if (!skinned && o.isSkinnedMesh && o.skeleton) skinned = o; });
+            if (skinned) {
+                try { chestSprings = setupChestSprings(skinned); } catch (e) {}
+            }
+        }
+        const physics = clipPlayer ? null : setupFbxClothPhysics(root, rigList);
         const ledFace = setupLedFace(root, isClone);
-        if (!physics && !ledFace) return null;
-        return { grantSolver: null, grantRest: [], chestSprings: null, physics, ledFace, blinkMesh: null, blinkIdx: -1, blinkTimer: 99, blinkDur: 0 };
+        const morphFace = setupMorphFace(root, isClone);
+        if (!clipPlayer && !chestSprings && !physics && !ledFace && !morphFace) return null;
+        return { clipPlayer, grantSolver: null, grantRest: [], chestSprings, physics, ledFace, morphFace, blinkMesh: null, blinkIdx: -1, blinkTimer: 99, blinkDur: 0 };
     }
 
     // dorong satu titik keluar dari daftar collider kapsul dengan arah outward-normal
@@ -1022,8 +1333,8 @@
             for (let k = 1; k <= L; k++) {
                 const p = pts[k];
                 const tf = p.tipFrac || 0;
-                const cXZ = teleported ? 1.0 : (p.isChest ? chestCarryXZ : (p.isCape ? Math.max(.04, .26 - tf * .22) : Math.max(.32, carryXZ - tf * .22)));
-                const cY = teleported ? 1.0 : (p.isChest ? chestCarryY : (p.isCape ? Math.max(.0, .08 - tf * .08) : Math.max(.10, carryY - tf * .10)));
+                const cXZ = teleported ? 1.0 : (p.isBang ? .88 : (p.isChest ? chestCarryXZ : (p.isCape ? Math.max(.04, .26 - tf * .22) : Math.max(.32, carryXZ - tf * .22))));
+                const cY = teleported ? 1.0 : (p.isBang ? .55 : (p.isChest ? chestCarryY : (p.isCape ? Math.max(.0, .08 - tf * .08) : Math.max(.10, carryY - tf * .10))));
                 const cx = dxRoot * cXZ, cy = dyRoot * cY, cz = dzRoot * cXZ;
                 p.pos.x += cx; p.pos.y += cy; p.pos.z += cz;
                 p.prev.x += cx; p.prev.y += cy; p.prev.z += cz;
@@ -1058,7 +1369,7 @@
 
             // 3. PBD / FABRIK 2-Arah (3 iterasi — ekstra rapat anti-tembus baju/rok & tetap 60fps):
             let chainCollided = false;
-            for (let iter = 0; iter < 3; iter++) {
+            for (let iter = 0; iter < (IS_MOBILE ? 2 : 3); iter++) {
                 // Backward pass: dorong keluar collider & tarik segmen atas ikut terangkat mulus
                 for (let k = L; k >= 1; k--) {
                     const p = pts[k];
@@ -1183,23 +1494,36 @@
 
     function updateMmdExtras(extras, dt, t = 0, speed = 0, phase = 0, move = 0, turnRate = 0, bodyY = 0, actorYaw = 0, celebFrac = 0) {
         if (!extras) return;
+        if (extras.clipPlayer) {
+            updateGlbClipPlayer(extras.clipPlayer, dt, speed, move);
+        }
+        const physSkip = Math.max(1, PERF.physicsFrameSkip || 1);
+        extras._pFrame = ((extras._pFrame || 0) + 1);
+        extras._pDt = (extras._pDt || 0) + dt;
+        const runPhys = (extras._pFrame % physSkip) === 0;
+        const pDt = runPhys ? Math.min(extras._pDt, .06) : 0;
+        if (runPhys) extras._pDt = 0;
+
         // 1. Jalankan pegas dada SEBELUM GrantSolver agar model yang memakai grant dada (seperti Iuno: 左胸 -> 左胸1)
         // langsung mewariskan pantulan dada ke mesh skinning pada frame yang sama!
-        if (extras.chestSprings) {
-            updateChestSprings(extras.chestSprings, dt, t, speed, phase, move, turnRate, bodyY, actorYaw);
+        if (extras.chestSprings && runPhys) {
+            updateChestSprings(extras.chestSprings, pDt, t, speed, phase, move, turnRate, bodyY, actorYaw);
         }
         if (extras.grantSolver) {
             for (const g of extras.grantRest) g.b.quaternion.copy(g.rest);
             extras.grantSolver.update();
             // WAJIB: perbarui matrixWorld bone deform (左足D, 右足D, 左ひざD, 右ひざD)
             // SETELAH grantSolver.update() supaya collider paha & lutut ikut bergerak di frame yang sama!
-            if (extras.physics && extras.physics.mesh) extras.physics.mesh.updateMatrixWorld(true);
+            if (runPhys && extras.physics && extras.physics.mesh) extras.physics.mesh.updateMatrixWorld(true);
         }
-        if (extras.physics) {
-            updateMmdPhysics(extras.physics, dt, t, speed, actorYaw);
+        if (extras.physics && runPhys) {
+            updateMmdPhysics(extras.physics, pDt, t, speed, actorYaw);
         }
         if (extras.ledFace) {
             updateLedFace(extras.ledFace, dt, speed, celebFrac);
+        }
+        if (extras.morphFace) {
+            updateMorphFace(extras.morphFace, dt, t, speed, celebFrac);
         }
         if (extras.blinkMesh && extras.blinkIdx >= 0) {
             extras.blinkTimer -= dt;
@@ -1344,20 +1668,60 @@
         setBone(bones, 'head', lookPitch * .58, lookYaw * .55, lookRoll * .55);
     }
 
-    // ---------- material PBR mewah untuk FBX Cellcy & Nucleo ----------
-    function upgradeFbxMaterial(m, isSkinned) {
+    // ---------- material PBR mewah untuk FBX & GLB (Cellcy, Nucleo, Cellcy Human) ----------
+    function upgradeFbxMaterial(m, isSkinned, hasMorphs = false, hasMorphNormals = false) {
         if (!m) return m;
-        if (m.map) m.map.anisotropy = 8;
-        if (m.emissiveMap) m.emissiveMap.anisotropy = 8;
+        const aniso = IS_MOBILE ? 2 : 8;
+        if (m.map) m.map.anisotropy = aniso;
+        if (m.emissiveMap) m.emissiveMap.anisotropy = aniso;
         const hasEmitMap = !!m.emissiveMap;
         const emitHex = m.emissive && m.emissive.isColor ? m.emissive.getHex() : 0;
         const hasColoredEmit = !hasEmitMap && emitHex !== 0 && emitHex !== 0xffffff;
+        if (IS_MOBILE) {
+            const mobMat = new T.MeshStandardMaterial({
+                name: m.name || 'CellcyMatMob',
+                color: m.color ? m.color.clone() : new T.Color(0xffffff),
+                map: m.map || null,
+                normalMap: m.normalMap || null,
+                normalScale: new T.Vector2(.85, .85),
+                roughnessMap: m.roughnessMap || null,
+                metalnessMap: m.metalnessMap || null,
+                emissive: hasEmitMap
+                    ? (m.emissive ? m.emissive.clone() : new T.Color(0xffffff))
+                    : (hasColoredEmit ? m.emissive.clone() : new T.Color(0x000000)),
+                emissiveMap: m.emissiveMap || null,
+                emissiveIntensity: hasEmitMap ? .9 : (hasColoredEmit ? .6 : 0),
+                transparent: !!m.transparent,
+                opacity: m.opacity !== undefined ? m.opacity : 1,
+                roughness: m.roughnessMap ? 1.0 : .38,
+                metalness: m.metalnessMap ? 1.0 : .08,
+                side: T.DoubleSide,
+                skinning: !!isSkinned,
+                morphTargets: !!hasMorphs,
+                morphNormals: !!hasMorphNormals,
+                vertexColors: false
+            });
+            mobMat.customProgramCacheKey = () => 'cellcy_mob_rim_' + (isSkinned ? 1 : 0) + '_' + (hasMorphs ? 1 : 0);
+            mobMat.onBeforeCompile = s => {
+                s.fragmentShader = s.fragmentShader.replace(
+                    'gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
+                    'float _ndv=1.0-abs(dot(normal,normalize(vViewPosition)));float _fr=_ndv*_ndv;' +
+                    'vec3 _rimCol=mix(vec3(0.32,0.96,0.90),vec3(0.85,0.45,1.0),clamp(normal.y*0.5+0.5,0.0,1.0));' +
+                    'outgoingLight+=_rimCol*_fr*0.20;' +
+                    'gl_FragColor = vec4( outgoingLight, diffuseColor.a );'
+                );
+            };
+            return mobMat;
+        }
         const std = new T.MeshPhysicalMaterial({
             name: m.name || 'CellcyMat',
             color: m.color ? m.color.clone() : new T.Color(0xffffff),
             map: m.map || null,
             normalMap: m.normalMap || null,
             normalScale: new T.Vector2(.9, .9),
+            roughnessMap: m.roughnessMap || null,
+            metalnessMap: m.metalnessMap || null,
+            aoMap: m.aoMap || null,
             emissive: hasEmitMap
                 ? (m.emissive ? m.emissive.clone() : new T.Color(0xffffff))
                 : (hasColoredEmit ? m.emissive.clone() : new T.Color(0x000000)),
@@ -1365,16 +1729,18 @@
             emissiveIntensity: hasEmitMap ? .85 : (hasColoredEmit ? .55 : 0),
             transparent: !!m.transparent,
             opacity: m.opacity !== undefined ? m.opacity : 1,
-            roughness: .36,
-            metalness: .06,
+            roughness: m.roughnessMap ? 1.0 : .36,
+            metalness: m.metalnessMap ? 1.0 : .06,
             clearcoat: .55,
             clearcoatRoughness: .22,
             side: T.DoubleSide,
             shadowSide: T.DoubleSide,
             skinning: !!isSkinned,
+            morphTargets: !!hasMorphs,
+            morphNormals: !!hasMorphNormals,
             vertexColors: false
         });
-        std.customProgramCacheKey = () => 'cellcy_lux_v2_' + (isSkinned ? 1 : 0);
+        std.customProgramCacheKey = () => 'cellcy_lux_v3_' + (isSkinned ? 1 : 0) + '_' + (hasMorphs ? 1 : 0) + '_' + (hasMorphNormals ? 1 : 0);
         std.onBeforeCompile = s => {
             s.fragmentShader = s.fragmentShader.replace(
                 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
@@ -1387,13 +1753,104 @@
         return std;
     }
 
+    // ---------- kalibrasi material Toon Anime khusus karakter GLB anime (seperti Cellcy Human) ----------
+    // Menghapus efek clearcoat/plastik basah & normal-map kasar PBR, menetralkan lampu cyan scene,
+    // sehingga kulit tetap hangat peach-pink & wajah anime tetap cerah ekspresif tanpa bayangan abu-abu menyeramkan!
+    let _animeToonRamp = null;
+    function getAnimeToonRamp() {
+        if (_animeToonRamp) return _animeToonRamp;
+        const data = new Uint8Array([198, 224, 244, 255]);
+        const tex = new T.DataTexture(data, 4, 1, T.LuminanceFormat);
+        tex.minFilter = T.LinearFilter;
+        tex.magFilter = T.LinearFilter;
+        tex.generateMipmaps = false;
+        tex.needsUpdate = true;
+        _animeToonRamp = tex;
+        return tex;
+    }
+
+    function upgradeAnimeGlbMaterial(m, isSkinned, hasMorphs = false, hasMorphNormals = false, meshName = '') {
+        if (!m) return m;
+        if (m.map) {
+            m.map.encoding = T.sRGBEncoding;
+            m.map.anisotropy = IS_MOBILE ? 1 : 8;
+        }
+        const matOnly = String(m.name || '');
+        const mName = matOnly + ' ' + String(meshName || '');
+        const isMouth = /mouth|tongue|teeth/i.test(mName);
+        const isBody  = !isMouth && /body|skin|face/i.test(mName);
+        const isHair  = /hair/i.test(mName);
+
+        // Pertahankan warna asli material solid (baseColorFactor: bulu mata, alis, lidah, sclera, dll.)!
+        // Khusus material kulit wajah tanpa tekstur yg fallback putih polos [1,1,1] (seperti Mat_Face_Skin Miko.glb),
+        // beri warna peach kulit anime hangat agar menyatu mulus dengan warna leher & tubuhnya.
+        const srcCol = m.color && m.color.isColor ? m.color.clone() : new T.Color(1, 1, 1);
+        if (!m.map && /face.?skin/i.test(matOnly) && srcCol.r > .98 && srcCol.g > .98 && srcCol.b > .98) {
+            srcCol.setRGB(.99, .78, .68);
+        }
+        const isDarkFeature = !m.map && (srcCol.r + srcCol.g + srcCol.b) < .45;
+
+        // Kompensasi lampu scene yg dominan cyan (HemisphereLight 0x99ffee + charRim 0x8ef7ff)
+        // + self-lit lembut agar wajah & mulut anime tetap cerah merona tanpa silau bloom!
+        const baseCol = (isMouth
+            ? new T.Color(.62, .56, .56)
+            : isBody
+                ? new T.Color(.58, .47, .46)
+                : isHair
+                    ? new T.Color(.50, .47, .48)
+                    : new T.Color(.52, .48, .49)).multiply(srcCol);
+        const emitCol = (isMouth
+            ? new T.Color(.34, .28, .28)
+            : isBody
+                ? new T.Color(.25, .20, .19)
+                : isHair
+                    ? new T.Color(.18, .18, .20)
+                    : new T.Color(.14, .14, .16)).multiply(srcCol);
+
+        const toon = new T.MeshToonMaterial({
+            name: m.name || 'CellcyAnimeToon',
+            color: baseCol,
+            map: m.map || null,
+            gradientMap: getAnimeToonRamp(),
+            emissive: emitCol,
+            emissiveMap: m.map || null,
+            emissiveIntensity: 1.0,
+            transparent: !!m.transparent,
+            opacity: m.opacity !== undefined ? m.opacity : 1,
+            side: T.DoubleSide,
+            skinning: !!isSkinned,
+            morphTargets: !!hasMorphs,
+            morphNormals: !!hasMorphNormals,
+            vertexColors: false
+        });
+        const rimKind = (isMouth || isDarkFeature) ? 0 : (isBody ? 1 : 2);
+        toon.customProgramCacheKey = () => 'cellcy_anime_toon_v1_' + rimKind + '_' + (isSkinned ? 1 : 0) + '_' + (hasMorphs ? 1 : 0);
+        if (rimKind > 0) {
+            toon.onBeforeCompile = s => {
+                const rimExpr = rimKind === 1
+                    // Rim peach-pink hangat super lembut di kulit (bukan cyan hantu!)
+                    ? 'vec3(1.00, 0.80, 0.84) * _fr * 0.08'
+                    // Rim cyberpop pastel mint-lavender lembut di rambut & pakaian
+                    : 'mix(vec3(0.45, 0.96, 0.92), vec3(0.95, 0.65, 1.0), clamp(vNormal.y * 0.5 + 0.5, 0.0, 1.0)) * _fr * 0.13';
+                s.fragmentShader = s.fragmentShader.replace(
+                    'gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
+                    'float _fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.8);' +
+                    'outgoingLight += ' + rimExpr + ';' +
+                    'gl_FragColor = vec4( outgoingLight, diffuseColor.a );'
+                );
+            };
+        }
+        toon.needsUpdate = true;
+        return toon;
+    }
+
     // ---------- kalibrasi material Toon MMD agar warna akurat & tidak silau bloom ----------
     function polishMmdMaterial(m, isSkinned) {
         if (!m) return m;
         m.skinning = !!isSkinned;
         if (m.map) {
             m.map.encoding = T.sRGBEncoding;
-            m.map.anisotropy = 8;
+            m.map.anisotropy = IS_MOBILE ? 1 : 8;
         }
         // Matikan envMap/sphere-map aditif dan emissive putih bawaan PMX agar tidak overbright
         if ('envMap' in m) m.envMap = null;
@@ -1438,13 +1895,15 @@
         if (el) el.textContent = 'Karakter: ' + (charDef ? charDef.name : 'Cellcy');
     }
 
-    // ---------- pasang model (FBX atau MMD) ke rig game ----------
-    function mountModel(obj, charDef, seq) {
+    // ---------- pasang model (FBX, GLB atau MMD) ke rig game ----------
+    function mountModel(obj, charDef, seq, rawClips = null) {
         if (seq !== loadSeq) return; // abaikan jika sudah ada pilihan karakter lebih baru
         clearActiveModel();
 
         const isMmd = charDef.type === 'mmd';
+        const isAnimeGlb = !isMmd && (!!charDef.anime || /cellcy-human/i.test(String(charDef.id || '')));
         tpl = obj;
+        tpl.userData._gltfAnimations = Array.isArray(rawClips) ? rawClips : null;
         tpl.traverse(o => {
             if (o.isMesh) {
                 o.frustumCulled = false;
@@ -1473,8 +1932,14 @@
                     }
                 }
                 const mats = Array.isArray(o.material) ? o.material : [o.material];
+                const hasMorphs = !!(o.morphTargetInfluences && o.morphTargetInfluences.length);
+                const hasMorphNormals = !!(hasMorphs && o.geometry && o.geometry.morphAttributes && o.geometry.morphAttributes.normal && o.geometry.morphAttributes.normal.length);
                 const next = mats.map(m => {
-                    const up = isMmd ? polishMmdMaterial(m, o.isSkinnedMesh) : upgradeFbxMaterial(m, o.isSkinnedMesh);
+                    const up = isMmd
+                        ? polishMmdMaterial(m, o.isSkinnedMesh)
+                        : (isAnimeGlb
+                            ? upgradeAnimeGlbMaterial(m, o.isSkinnedMesh, hasMorphs, hasMorphNormals, o.name)
+                            : upgradeFbxMaterial(m, o.isSkinnedMesh, hasMorphs, hasMorphNormals));
                     if (o.userData._uvExpanded16 && up) {
                         if (up.map) up.map.repeat.set(1, 1);
                         if (up.normalMap) up.normalMap.repeat.set(1, 1);
@@ -1539,7 +2004,7 @@
         P.updateMatrixWorld(true);
         // setupMmdExtras / setupFbxExtras dipanggil SETELAH tpl masuk ke P agar posisi awal Verlet (currTip/prevTip)
         // langsung berada di koordinat dunia pemain P (tidak lompat dari origin 0,0,0 pada frame pertama)
-        mmdExtra = isMmd ? setupMmdExtras(tpl, rig) : setupFbxExtras(tpl, rig);
+        mmdExtra = isMmd ? setupMmdExtras(tpl, rig) : setupFbxExtras(tpl, rig, false, rawClips);
         activeChar = charDef;
         loadedChar = charDef;
         ready = true;
@@ -1729,7 +2194,7 @@
                     gltfLoader.parse(
                         ab,
                         basePath,
-                        gltf => mountModel(gltf.scene, def, seq),
+                        gltf => mountModel(gltf.scene, def, seq, gltf.animations),
                         err => onError(def, seq, err)
                     );
                 }).catch(err => onError(def, seq, err));
@@ -1740,7 +2205,7 @@
                         if (window.gameLoader && !window.gameLoader.isDone()) {
                             window.gameLoader.set(82, `Menyusun rig & fisika ${def.name}…`, 'Parsing model GLB');
                         }
-                        mountModel(gltf.scene, def, seq);
+                        mountModel(gltf.scene, def, seq, gltf.animations);
                     },
                     p => onProgress(def.name, p),
                     err => onError(def, seq, err)
@@ -1831,7 +2296,7 @@
                 : (c.icon || (c.type === 'mmd' ? '✨' : '🚀'));
             const badgeText = c.type === 'mmd'
                 ? `MMD · ${esc(c.format || 'PMX')}`
-                : (c.id === DEFAULT_CHAR.id ? 'DEFAULT · FBX' : `${esc(c.format || 'FBX')} · RIG`);
+                : (c.id === DEFAULT_CHAR.id ? `DEFAULT · ${esc(c.format || 'FBX')}` : `${esc(c.format || 'FBX')} · RIG`);
             return `<button type="button" class="char-item${isSel ? ' sel' : ''}" data-id="${esc(c.id)}" title="${esc(c.subtitle || c.url)}">` +
                 `<div class="char-ico">${icon}</div>` +
                 `<div class="char-name">${esc(c.name)}</div>` +
@@ -1876,8 +2341,90 @@
     let phase = 0, prevStep = 0, face = 0, faceT = 0, turnSmooth = 0, moveSmooth = 0, celebT = 0;
 
     window.charCelebrate = () => { celebT = 1.45; spawnRipple(); };
+    window.getActiveCharInfo = () => {
+        const c = loadedChar || activeChar || DEFAULT_CHAR;
+        return {
+            id: c.id || 'cellcy-default',
+            name: c.name || 'Cellcy',
+            icon: c.icon || '🚀',
+            subtitle: c.subtitle || 'Pemandu Sel 3D',
+            anime: !!c.anime,
+            type: c.type || 'glb'
+        };
+    };
 
+    // Preview 3D idle ringan untuk avatar pemandu di Zona 2 (tanpa membuat WebGL context baru)
+    window.createCharIdlePreview = () => {
+        if (!ready || !tpl || !T.SkeletonUtils) return null;
+        const pScene = new T.Scene();
+        pScene.add(new T.HemisphereLight(0xf3dcff, 0x20184a, 1.18));
+        const kL = new T.DirectionalLight(0xfff5ea, 1.15); kL.position.set(2.4, 4.2, 4.5); pScene.add(kL);
+        const r1 = new T.DirectionalLight(0xff73f1, 0.9); r1.position.set(3.2, 3.0, -2.8); pScene.add(r1);
+        const r2 = new T.DirectionalLight(0xff9c6e, 0.7); r2.position.set(-3.2, 2.5, -2.5); pScene.add(r2);
+
+        const root = T.SkeletonUtils.clone(tpl);
+        root.scale.copy(tpl.scale); root.rotation.copy(tpl.rotation); root.position.copy(tpl.position);
+        const holder = new T.Group();
+        holder.add(root);
+        holder.rotation.y = 0.24;
+        pScene.add(holder);
+
+        const bones = rigInfo(root, rig);
+        const extra = loadedChar && loadedChar.type === 'mmd'
+            ? setupMmdExtras(root, bones)
+            : setupFbxExtras(root, bones, true, tpl.userData._gltfAnimations);
+        if (extra) { extra.physics = null; extra.chestSprings = null; }
+
+        const isChibiPrev = loadedChar ? (loadedChar.chibi !== undefined ? loadedChar.chibi : loadedChar.type !== 'mmd') : true;
+        const pCam = new T.PerspectiveCamera(30, 0.78, 0.1, 30);
+        if (isChibiPrev) {
+            pCam.position.set(0.55, 2.95, 7.2);
+            pCam.lookAt(0, 2.65, 0);
+        } else {
+            pCam.position.set(0.48, 3.95, 5.2);
+            pCam.lookAt(0, 3.72, 0);
+        }
+
+        const baseY = root.position.y;
+        let pPhase = 0, talkT = 0;
+        return {
+            charId: loadedChar ? loadedChar.id : '',
+            scene: pScene,
+            camera: pCam,
+            triggerTalk() {
+                talkT = 1.05;
+                if (extra && extra.morphFace && MORPH_BY_ID.has('happy')) {
+                    extra.morphFace.burstKey = 'happy'; extra.morphFace.burstT = 1.4;
+                }
+                if (extra && extra.ledFace && LED_BY_ID.has('happy')) {
+                    extra.ledFace.burstKey = 'happy'; extra.ledFace.burstT = 1.4;
+                    applyLedCell(extra.ledFace, 'happy');
+                }
+            },
+            update(dt, t) {
+                pPhase += dt * 1.4;
+                let talkFrac = 0;
+                if (talkT > 0) {
+                    talkT = Math.max(0, talkT - dt);
+                    talkFrac = talkT / 1.05;
+                }
+                const hasClip = !!(extra && extra.clipPlayer);
+                if (!hasClip) {
+                    applyFullPose(bones, t, pPhase, 0, 0, talkFrac * 0.65, isChibiPrev);
+                }
+                const hop = talkFrac > 0 ? Math.sin(talkFrac * Math.PI) * 0.14 : 0;
+                root.position.y = baseY + Math.sin(t * 2.1) * 0.035 + hop;
+                holder.rotation.y = 0.24 + Math.sin(t * 1.1) * 0.08;
+                if (extra) {
+                    updateMmdExtras(extra, dt, t, 0, pPhase, 0, 0, root.position.y, holder.rotation.y, talkFrac);
+                }
+            }
+        };
+    };
+
+    let _charFrame = 0;
     window.charTick = (dt, t, speed) => {
+        _charFrame++;
         // update riak langkah
         for (let i = ripples.length - 1; i >= 0; i--) {
             const r = ripples[i]; r.age += dt;
@@ -1886,19 +2433,21 @@
             r.m.material.opacity = Math.max(0, (1 - k) * .48);
             if (k >= 1) { if (r.m.parent) r.m.parent.remove(r.m); r.m.material.dispose(); ripples.splice(i, 1); }
         }
-        // update partikel orbit di sekitar karakter
-        const mp = moteG.attributes.position.array;
-        const spdBoost = 1 + Math.min(1, speed / 6) * 1.4;
-        for (let i = 0; i < MOTE_N; i++) {
-            const s = moteSeed[i];
-            const ang = s.a + t * s.sp * spdBoost;
-            const rad = s.r + Math.sin(t * 1.6 + s.ph) * .18;
-            mp[i * 3] = Math.cos(ang) * rad;
-            mp[i * 3 + 1] = s.y + Math.sin(t * 2.1 + s.ph) * .24;
-            mp[i * 3 + 2] = Math.sin(ang) * rad;
+        // update partikel orbit di sekitar karakter (30Hz di mobile untuk hemat upload buffer GPU)
+        if (!IS_MOBILE || (_charFrame & 1) === 0) {
+            const mp = moteG.attributes.position.array;
+            const spdBoost = 1 + Math.min(1, speed / 6) * 1.4;
+            for (let i = 0; i < MOTE_N; i++) {
+                const s = moteSeed[i];
+                const ang = s.a + t * s.sp * spdBoost;
+                const rad = s.r + Math.sin(t * 1.6 + s.ph) * .18;
+                mp[i * 3] = Math.cos(ang) * rad;
+                mp[i * 3 + 1] = s.y + Math.sin(t * 2.1 + s.ph) * .24;
+                mp[i * 3 + 2] = Math.sin(ang) * rad;
+            }
+            moteG.attributes.position.needsUpdate = true;
+            motes.material.opacity = .45 + .22 * Math.sin(t * 2.4) + Math.min(1, speed / 6) * .2;
         }
-        moteG.attributes.position.needsUpdate = true;
-        motes.material.opacity = .45 + .22 * Math.sin(t * 2.4) + Math.min(1, speed / 6) * .2;
 
         // aura ganda berputar
         aura.material.opacity = .45 + Math.sin(t * 2.8) * .14 + Math.min(1, speed / 6) * .12;
@@ -1913,7 +2462,7 @@
             return;
         }
 
-        const isChibi = !loadedChar || loadedChar.type !== 'mmd';
+        const isChibi = loadedChar ? (loadedChar.chibi !== undefined ? loadedChar.chibi : loadedChar.type !== 'mmd') : true;
         const targetMove = Math.min(1, speed / 6);
         moveSmooth += (targetMove - moveSmooth) * (1 - Math.exp(-dt * 10));
         // ritme langkah natural: MMD bertubuh tinggi ~1.4 siklus/dtk (jog anime natural), chibi lebih cepat
@@ -1926,19 +2475,22 @@
             if (moveSmooth > .28) spawnRipple();
         }
 
-        // arah hadap & belok mulus mengikuti gerak langkah kaki (tidak patah/langsung menoleh mendadak)
-        if (speed > .35) faceT = Math.atan2(vel.x, vel.z);
-        let d = faceT - face; d = ((d + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
-        // kecepatan putar mengikuti irama kaki yang sedang melangkah (lebih responsif saat kaki terangkat/berpijak)
-        const turnSpeed = (isChibi ? 8.5 : 6.8) * (.72 + .28 * Math.abs(Math.sin(phase)));
-        const stepTurn = d * (1 - Math.exp(-dt * turnSpeed));
-        face += stepTurn;
+        // Move-Aligned Turn: hadap karakter HANYA mengikuti arah gerak langkah kaki (nol tank-turn / nol muter di tempat!)
+        let stepTurn = 0;
+        if (speed > .12) {
+            faceT = Math.atan2(vel.x, vel.z);
+            let d = faceT - face;
+            d = ((d + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+            // Rotasi dikaitkan langsung pada jarak tempuh langkah (ds = speed * dt), bukan waktu diam
+            const ds = speed * dt;
+            stepTurn = d * (1 - Math.exp(-ds * 4.5));
+            face += stepTurn;
+        }
         actor.rotation.y = face;
-        const turnRate = clamp(stepTurn / Math.max(dt, .001), -5, 5);
+        window.CHAR_FACE = face;
+        const turnRate = clamp(stepTurn / Math.max(dt, .001), -4.5, 4.5);
         turnSmooth += (turnRate - turnSmooth) * (1 - Math.exp(-dt * 6));
-        // saat berbelok tajam di tempat, dorong sedikit gerak melangkah agar kaki ikut berputar (tidak menggeser kaku)
-        const turnStepBoost = Math.min(.55, Math.abs(d) * .55);
-        const effMove = Math.max(moveSmooth, turnStepBoost);
+        const effMove = moveSmooth;
 
         // selebrasi hop + wave
         let celebFrac = 0, hopY = 0, sq = 0;
@@ -1950,25 +2502,32 @@
             sq = Math.sin(celebFrac * Math.PI * 2) * .045;
         }
 
-        applyFullPose(rig, t, phase, effMove, turnSmooth, celebFrac, isChibi);
+        const hasClip = !!(mmdExtra && mmdExtra.clipPlayer);
+        if (!hasClip) {
+            applyFullPose(rig, t, phase, effMove, turnSmooth, celebFrac, isChibi);
+        }
 
         // tinggi pinggul membumi: turun sedikit saat kaki menapak & menekuk lutut (p=π/4, 5π/4) agar telapak kaki tetap menapak lantai!
-        const walkBounce = isChibi
-            ? (-Math.sin(phase * 2) * .10 - .02) * effMove
-            : (-Math.sin(phase * 2) * .10 - .04) * effMove;
-        const idleFloat = isChibi ? Math.sin(t * 2.1) * .035 * (1 - effMove) : 0;
+        const walkBounce = hasClip
+            ? 0
+            : (isChibi
+                ? (-Math.sin(phase * 2) * .10 - .02) * effMove
+                : (-Math.sin(phase * 2) * .10 - .04) * effMove);
+        const idleFloat = (!hasClip && isChibi) ? Math.sin(t * 2.1) * .035 * (1 - effMove) : 0;
         body.position.y = walkBounce + idleFloat + hopY;
-        const stretch = isChibi ? (1 + sq + Math.sin(phase * 2) * .015 * effMove) : (1 + sq);
+        const stretch = (!hasClip && isChibi) ? (1 + sq + Math.sin(phase * 2) * .015 * effMove) : (1 + sq);
         body.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
 
-        // PENTING: pada MMD jangan miringkan lean.rotation.x di lantai (bikin kedua kaki tertinggal di belakang!);
+        // PENTING: pada MMD/GLB animasi bawaan jangan miringkan lean.rotation.x di lantai (bikin kedua kaki tertinggal di belakang!);
         // condong maju sudah ditangani secara anatomis di tulang spine & chest.
-        lean.rotation.x = isChibi ? .13 * effMove : 0;
-        lean.rotation.z = clamp(-turnSmooth * (isChibi ? .06 : .038), -.18, .18) + Math.sin(phase) * (isChibi ? .035 : .02) * effMove;
+        lean.rotation.x = (!hasClip && isChibi) ? .13 * effMove : 0;
+        lean.rotation.z = clamp(-turnSmooth * (isChibi ? .06 : .038), -.18, .18) + (hasClip ? 0 : Math.sin(phase) * (isChibi ? .035 : .02) * effMove);
 
-        // update matrixWorld seluruh hierarki P sebelum fisika dada, rambut & pakaian MMD
+        // update matrixWorld seluruh hierarki P hanya jika fisika dada/rambut/pakaian atau grant aktif
         if (mmdExtra) {
-            P.updateMatrixWorld(true);
+            if (mmdExtra.physics || mmdExtra.chestSprings || mmdExtra.grantSolver) {
+                P.updateMatrixWorld(true);
+            }
             updateMmdExtras(mmdExtra, dt, t, speed, phase, effMove, turnSmooth, body.position.y, face, celebFrac);
         }
 
@@ -1994,13 +2553,26 @@
         const rg = new T.Mesh(new T.TorusGeometry(1.38, .055, 8, 40), new T.MeshBasicMaterial({ color, transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending }));
         rg.rotation.x = -Math.PI / 2; rg.position.y = .07; holder.add(rg);
         const bones = rigInfo(root, rig), lean2 = new T.Group();
-        const peerExtra = loadedChar && loadedChar.type === 'mmd' ? setupMmdExtras(root, bones) : setupFbxExtras(root, bones, true);
+        const peerExtra = loadedChar && loadedChar.type === 'mmd'
+            ? setupMmdExtras(root, bones)
+            : setupFbxExtras(root, bones, true, tpl.userData._gltfAnimations);
+        // Di mobile, matikan fisika sekunder (rambut/rok/dada) pada avatar pemain lain agar mode kelas tetap mulus
+        if (IS_MOBILE && peerExtra) {
+            peerExtra.physics = null;
+            peerExtra.chestSprings = null;
+        }
         holder.remove(root); lean2.add(root); holder.add(lean2);
         const baseY = root.position.y;
         const st = { phase: Math.random() * 6, face: 0, faceT: 0, turn: 0, mv: 0 };
         return {
             obj: holder,
             setExpression(id, durationSec = 0) {
+                const mf = peerExtra && peerExtra.morphFace;
+                if (mf) {
+                    const key = MORPH_BY_ID.has(id) ? id : (id === 'love' ? 'sing' : 'auto');
+                    if (durationSec > 0 && key !== 'auto') { mf.burstKey = key; mf.burstT = durationSec; }
+                    else { mf.mode = key; mf.burstKey = null; mf.burstT = 0; }
+                }
                 const led = peerExtra && peerExtra.ledFace;
                 if (!led) return;
                 const key = LED_BY_ID.has(id) ? id : 'auto';
@@ -2016,22 +2588,32 @@
                 }
             },
             update(dt, t, speed, vx, vz) {
-                const isChibiPeer = !loadedChar || loadedChar.type !== 'mmd';
+                const isChibiPeer = loadedChar ? (loadedChar.chibi !== undefined ? loadedChar.chibi : loadedChar.type !== 'mmd') : true;
                 const tm = Math.min(1, speed / 6);
                 st.mv += (tm - st.mv) * (1 - Math.exp(-dt * 9));
                 st.phase += dt * (isChibiPeer ? (2.2 + speed * 1.2) : (1.2 + speed * .86));
-                if (speed > .35) st.faceT = Math.atan2(vx, vz);
-                let d = st.faceT - st.face; d = ((d + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
-                const stT = d * (1 - Math.exp(-dt * 8)); st.face += stT;
-                const tr = clamp(stT / Math.max(dt, .001), -5, 5);
+                let stT = 0;
+                if (speed > .12) {
+                    st.faceT = Math.atan2(vx, vz);
+                    let d = st.faceT - st.face;
+                    d = ((d + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+                    stT = d * (1 - Math.exp(-(speed * dt) * 4.5));
+                    st.face += stT;
+                }
+                const tr = clamp(stT / Math.max(dt, .001), -4.5, 4.5);
                 st.turn += (tr - st.turn) * (1 - Math.exp(-dt * 7));
-                applyFullPose(bones, t, st.phase, st.mv, st.turn, 0, isChibiPeer);
-                const peerBounce = isChibiPeer
-                    ? (-Math.sin(st.phase * 2) * .10 - .02) * st.mv + Math.sin(t * 2.1 + st.phase) * .03 * (1 - st.mv)
-                    : (-Math.sin(st.phase * 2) * .10 - .04) * st.mv;
+                const peerHasClip = !!(peerExtra && peerExtra.clipPlayer);
+                if (!peerHasClip) {
+                    applyFullPose(bones, t, st.phase, st.mv, st.turn, 0, isChibiPeer);
+                }
+                const peerBounce = peerHasClip
+                    ? 0
+                    : (isChibiPeer
+                        ? (-Math.sin(st.phase * 2) * .10 - .02) * st.mv + Math.sin(t * 2.1 + st.phase) * .03 * (1 - st.mv)
+                        : (-Math.sin(st.phase * 2) * .10 - .04) * st.mv);
                 root.position.y = baseY + peerBounce;
-                lean2.rotation.x = isChibiPeer ? .12 * st.mv : 0;
-                lean2.rotation.z = clamp(-st.turn * (isChibiPeer ? .05 : .04), -.2, .2) + Math.sin(st.phase) * (isChibiPeer ? .03 : .02) * st.mv;
+                lean2.rotation.x = (!peerHasClip && isChibiPeer) ? .12 * st.mv : 0;
+                lean2.rotation.z = clamp(-st.turn * (isChibiPeer ? .05 : .04), -.2, .2) + (peerHasClip ? 0 : Math.sin(st.phase) * (isChibiPeer ? .03 : .02) * st.mv);
                 holder.rotation.y = st.face;
                 if (peerExtra) {
                     holder.updateMatrixWorld(true);

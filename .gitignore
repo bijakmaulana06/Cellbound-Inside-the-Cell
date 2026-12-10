@@ -9,3 +9,20 @@ Thumbs.db
 public/models/mmd/*
 !public/models/mmd/README.txt
 !public/models/mmd/characters.json
+
+# Heavy 3D authoring & backup files (hosted on Cloudflare R2 or local-only)
+*.blend
+*.blend1
+*.iAvatar
+cellcy human/
+world/
+textures/
+textures_nucleo/
+Robot_Retopo.fbm/
+Robot_Retopo.fbx
+Nucleo-LP.fbx
+Nucleo.glb
+Nucleo_Complete.fbx
+Nucleo_Rigged.fbx
+audio/
+public/models/Miko.glb

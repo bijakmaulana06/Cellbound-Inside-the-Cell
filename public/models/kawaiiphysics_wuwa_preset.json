@@ -1,0 +1,402 @@
+{
+  "style": "Wuthering Waves - KawaiiPhysics Preset",
+  "armature": "Body_Rig",
+  "groups": {
+    "Hair_Bang": {
+      "damping": 0.18,
+      "world_damp_loc": 0.88,
+      "world_damp_rot": 0.88,
+      "stiffness": 0.15,
+      "radius": 0.015,
+      "limit_angle": 10.0,
+      "gravity": 0.18,
+      "lim": [
+        10,
+        5,
+        8
+      ]
+    },
+    "Hair_Side": {
+      "damping": 0.14,
+      "world_damp_loc": 0.8,
+      "world_damp_rot": 0.8,
+      "stiffness": 0.08,
+      "radius": 0.02,
+      "limit_angle": 22.0,
+      "gravity": 0.28,
+      "lim": [
+        20,
+        8,
+        16
+      ]
+    },
+    "Hair_Back": {
+      "damping": 0.11,
+      "world_damp_loc": 0.72,
+      "world_damp_rot": 0.75,
+      "stiffness": 0.055,
+      "radius": 0.024,
+      "limit_angle": 28.0,
+      "gravity": 0.32,
+      "lim": [
+        26,
+        10,
+        20
+      ]
+    },
+    "Skirt": {
+      "damping": 0.15,
+      "world_damp_loc": 0.82,
+      "world_damp_rot": 0.82,
+      "stiffness": 0.1,
+      "radius": 0.025,
+      "limit_angle": 34.0,
+      "gravity": 0.4,
+      "lim": [
+        34,
+        10,
+        24
+      ]
+    },
+    "Skirt_Charm": {
+      "damping": 0.09,
+      "world_damp_loc": 0.65,
+      "world_damp_rot": 0.65,
+      "stiffness": 0.03,
+      "radius": 0.022,
+      "limit_angle": 45.0,
+      "gravity": 0.65,
+      "lim": [
+        45,
+        18,
+        35
+      ]
+    },
+    "Jacket_Collar": {
+      "damping": 0.22,
+      "world_damp_loc": 0.92,
+      "world_damp_rot": 0.92,
+      "stiffness": 0.2,
+      "radius": 0.015,
+      "limit_angle": 8.0,
+      "gravity": 0.12,
+      "lim": [
+        8,
+        4,
+        8
+      ]
+    },
+    "Jacket_Hem": {
+      "damping": 0.18,
+      "world_damp_loc": 0.85,
+      "world_damp_rot": 0.85,
+      "stiffness": 0.14,
+      "radius": 0.02,
+      "limit_angle": 20.0,
+      "gravity": 0.3,
+      "lim": [
+        20,
+        8,
+        16
+      ]
+    },
+    "Headset_Ear": {
+      "damping": 0.12,
+      "world_damp_loc": 0.86,
+      "world_damp_rot": 0.86,
+      "stiffness": 0.22,
+      "radius": 0.018,
+      "limit_angle": 14.0,
+      "gravity": 0.1,
+      "lim": [
+        14,
+        6,
+        14
+      ]
+    },
+    "Breast": {
+      "damping": 0.22,
+      "world_damp_loc": 0.92,
+      "world_damp_rot": 0.92,
+      "stiffness": 0.28,
+      "radius": 0.035,
+      "limit_angle": 4.5,
+      "gravity": 0.05,
+      "lim": [
+        4,
+        2,
+        3
+      ]
+    }
+  },
+  "chains": [
+    {
+      "root_bone": "Hair_Bang_C_01",
+      "group": "Hair_Bang"
+    },
+    {
+      "root_bone": "Hair_Bang_Inner_01.L",
+      "group": "Hair_Bang"
+    },
+    {
+      "root_bone": "Hair_Bang_Inner_01.R",
+      "group": "Hair_Bang"
+    },
+    {
+      "root_bone": "Hair_Bang_Outer_01.L",
+      "group": "Hair_Bang"
+    },
+    {
+      "root_bone": "Hair_Bang_Outer_01.R",
+      "group": "Hair_Bang"
+    },
+    {
+      "root_bone": "Hair_SideLock_Inner_01.L",
+      "group": "Hair_Side"
+    },
+    {
+      "root_bone": "Hair_SideLock_Outer_01.L",
+      "group": "Hair_Side"
+    },
+    {
+      "root_bone": "Hair_SideLock_Inner_01.R",
+      "group": "Hair_Side"
+    },
+    {
+      "root_bone": "Hair_SideLock_Outer_01.R",
+      "group": "Hair_Side"
+    },
+    {
+      "root_bone": "Hair_MidSide_Front_01.L",
+      "group": "Hair_Side"
+    },
+    {
+      "root_bone": "Hair_MidSide_Back_01.L",
+      "group": "Hair_Side"
+    },
+    {
+      "root_bone": "Hair_MidSide_Front_01.R",
+      "group": "Hair_Side"
+    },
+    {
+      "root_bone": "Hair_MidSide_Back_01.R",
+      "group": "Hair_Side"
+    },
+    {
+      "root_bone": "Hair_Back_C_01",
+      "group": "Hair_Back"
+    },
+    {
+      "root_bone": "Hair_Back_01_01.L",
+      "group": "Hair_Back"
+    },
+    {
+      "root_bone": "Hair_Back_01_01.R",
+      "group": "Hair_Back"
+    },
+    {
+      "root_bone": "Hair_Back_02_01.L",
+      "group": "Hair_Back"
+    },
+    {
+      "root_bone": "Hair_Back_02_01.R",
+      "group": "Hair_Back"
+    },
+    {
+      "root_bone": "Hair_Back_03_01.L",
+      "group": "Hair_Back"
+    },
+    {
+      "root_bone": "Hair_Back_03_01.R",
+      "group": "Hair_Back"
+    },
+    {
+      "root_bone": "Hair_Back_04_01.L",
+      "group": "Hair_Back"
+    },
+    {
+      "root_bone": "Hair_Back_04_01.R",
+      "group": "Hair_Back"
+    },
+    {
+      "root_bone": "Hair_OuterCurl_C_01",
+      "group": "Hair_Back"
+    },
+    {
+      "root_bone": "Hair_OuterCurl_01_01.L",
+      "group": "Hair_Back"
+    },
+    {
+      "root_bone": "Hair_OuterCurl_01_01.R",
+      "group": "Hair_Back"
+    },
+    {
+      "root_bone": "Hair_OuterCurl_02_01.L",
+      "group": "Hair_Back"
+    },
+    {
+      "root_bone": "Hair_OuterCurl_02_01.R",
+      "group": "Hair_Back"
+    },
+    {
+      "root_bone": "Headset_Ear_01.L",
+      "group": "Headset_Ear"
+    },
+    {
+      "root_bone": "Headset_Ear_01.R",
+      "group": "Headset_Ear"
+    },
+    {
+      "root_bone": "Jacket_Collar_01.L",
+      "group": "Jacket_Collar"
+    },
+    {
+      "root_bone": "Jacket_Collar_01.R",
+      "group": "Jacket_Collar"
+    },
+    {
+      "root_bone": "Breast.L",
+      "group": "Breast"
+    },
+    {
+      "root_bone": "Breast.R",
+      "group": "Breast"
+    },
+    {
+      "root_bone": "Jacket_FrontFlap_01.L",
+      "group": "Jacket_Hem"
+    },
+    {
+      "root_bone": "Jacket_SideHem_01.L",
+      "group": "Jacket_Hem"
+    },
+    {
+      "root_bone": "Jacket_BackHem_Side_01.L",
+      "group": "Jacket_Hem"
+    },
+    {
+      "root_bone": "Jacket_FrontFlap_01.R",
+      "group": "Jacket_Hem"
+    },
+    {
+      "root_bone": "Jacket_SideHem_01.R",
+      "group": "Jacket_Hem"
+    },
+    {
+      "root_bone": "Jacket_BackHem_Side_01.R",
+      "group": "Jacket_Hem"
+    },
+    {
+      "root_bone": "Jacket_BackHem_C_01",
+      "group": "Jacket_Hem"
+    },
+    {
+      "root_bone": "Skirt_Front_C_01",
+      "group": "Skirt"
+    },
+    {
+      "root_bone": "Skirt_Front_01_01.L",
+      "group": "Skirt"
+    },
+    {
+      "root_bone": "Skirt_Front_01_01.R",
+      "group": "Skirt"
+    },
+    {
+      "root_bone": "Skirt_Front_02_01.L",
+      "group": "Skirt"
+    },
+    {
+      "root_bone": "Skirt_Front_02_01.R",
+      "group": "Skirt"
+    },
+    {
+      "root_bone": "Skirt_Side_01.L",
+      "group": "Skirt"
+    },
+    {
+      "root_bone": "Skirt_Side_01.R",
+      "group": "Skirt"
+    },
+    {
+      "root_bone": "Skirt_Back_02_01.L",
+      "group": "Skirt"
+    },
+    {
+      "root_bone": "Skirt_Back_02_01.R",
+      "group": "Skirt"
+    },
+    {
+      "root_bone": "Skirt_Back_01_01.L",
+      "group": "Skirt"
+    },
+    {
+      "root_bone": "Skirt_Back_01_01.R",
+      "group": "Skirt"
+    },
+    {
+      "root_bone": "Skirt_Back_C_01",
+      "group": "Skirt"
+    },
+    {
+      "root_bone": "Skirt_CatCharm_01.R",
+      "group": "Skirt_Charm"
+    }
+  ],
+  "capsule_colliders": [
+    {
+      "name": "Col_Head",
+      "bone": "Head",
+      "radius": 0.115,
+      "length": 0.04
+    },
+    {
+      "name": "Col_Neck",
+      "bone": "Neck",
+      "radius": 0.048,
+      "length": 0.014
+    },
+    {
+      "name": "Col_UpperChest",
+      "bone": "UpperChest",
+      "radius": 0.088,
+      "length": 0.0
+    },
+    {
+      "name": "Col_Chest",
+      "bone": "Chest",
+      "radius": 0.105,
+      "length": 0.0
+    },
+    {
+      "name": "Col_Hips",
+      "bone": "Hips",
+      "radius": 0.11,
+      "length": 0.0
+    },
+    {
+      "name": "Col_Thigh.L",
+      "bone": "Thigh.L",
+      "radius": 0.072,
+      "length": 0.226
+    },
+    {
+      "name": "Col_Thigh.R",
+      "bone": "Thigh.R",
+      "radius": 0.072,
+      "length": 0.226
+    },
+    {
+      "name": "Col_UpperArm.L",
+      "bone": "UpperArm.L",
+      "radius": 0.045,
+      "length": 0.0
+    },
+    {
+      "name": "Col_UpperArm.R",
+      "bone": "UpperArm.R",
+      "radius": 0.045,
+      "length": 0.0
+    }
+  ]
+}

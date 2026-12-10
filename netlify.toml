@@ -25,3 +25,15 @@
   to = "/teacher.html"
   status = 200
   force = true
+
+[[redirects]]
+  from = "/zona3"
+  to = "/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/spectator"
+  to = "/index.html"
+  status = 200
+  force = true

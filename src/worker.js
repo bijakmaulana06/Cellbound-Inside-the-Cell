@@ -29,22 +29,61 @@ const BUILTIN_CHARS = [
     url: 'models/Nucleo_Complete.glb',
     builtin: true,
   },
+  {
+    id: 'cellcy-human',
+    name: 'cellcy (kalo jadi manusia)',
+    subtitle: 'Cyberpop Idol · GLB Rig + 26 Ekspresi',
+    type: 'glb',
+    format: 'GLB',
+    icon: '🎀',
+    url: 'models/cellcy_rigged_draco_webp.glb',
+    chibi: false,
+    builtin: true,
+  },
+  {
+    id: 'miko',
+    name: 'Miko',
+    subtitle: 'Anime Cyber Idol · GLB Rig + 24 Ekspresi',
+    type: 'glb',
+    format: 'GLB',
+    icon: '🎧',
+    url: 'models/Miko.glb',
+    chibi: false,
+    anime: true,
+    builtin: true,
+  },
 ];
 
 const MIME_BY_EXT = {
+  '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json',
+  '.fbx': 'application/octet-stream',
+  '.part0': 'application/octet-stream',
+  '.part1': 'application/octet-stream',
+  '.part2': 'application/octet-stream',
+  '.part3': 'application/octet-stream',
   '.pmx': 'application/octet-stream',
   '.pmd': 'application/octet-stream',
   '.vmd': 'application/octet-stream',
   '.vpd': 'text/plain; charset=utf-8',
+  '.m4a': 'audio/mp4',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
   '.bmp': 'image/bmp',
   '.tga': 'application/octet-stream',
   '.spa': 'application/octet-stream',
   '.sph': 'application/octet-stream',
   '.json': 'application/json',
+  '.js': 'text/javascript; charset=utf-8',
+  '.wasm': 'application/wasm',
   '.txt': 'text/plain; charset=utf-8',
 };
 
@@ -80,6 +119,8 @@ async function handleApiCharacters(env) {
     const byDir = new Map();
     for (const key of keys) {
       if (!key || key.endsWith('/')) continue;
+      // Lewati prefix aset umum (models/, audio/, developers/) saat memindai folder MMD
+      if (/^(models|audio|developers)\//i.test(key)) continue;
       const idx = key.lastIndexOf('/');
       const dir = idx >= 0 ? key.slice(0, idx) : '';
       const file = idx >= 0 ? key.slice(idx + 1) : key;
@@ -131,7 +172,7 @@ async function handleApiCharacters(env) {
   }
 }
 
-async function handleR2Asset(request, env, rawPath) {
+async function handleR2Asset(request, env, rawPath, { allowCaseFallback = true } = {}) {
   if (!env.MMD_BUCKET) return null;
   let key;
   try {
@@ -143,12 +184,15 @@ async function handleR2Asset(request, env, rawPath) {
     return null;
   }
 
+  const rangeHeader = request.headers.get('Range');
+  const getOpts = rangeHeader ? { range: request.headers } : undefined;
+
   let obj = request.method === 'HEAD'
     ? await env.MMD_BUCKET.head(key)
-    : await env.MMD_BUCKET.get(key);
+    : await env.MMD_BUCKET.get(key, getOpts);
 
   // Fallback case-insensitive: file .pmx buatan Windows sering berbeda huruf besar/kecil (mis. .PNG vs .png, Tex/ vs tex/)
-  if (!obj) {
+  if (!obj && allowCaseFallback) {
     const slash = key.indexOf('/');
     const prefix = slash > 0 ? key.slice(0, slash + 1) : '';
     const wantLower = key.toLowerCase();
@@ -165,7 +209,7 @@ async function handleR2Asset(request, env, rawPath) {
     if (matchedKey) {
       obj = request.method === 'HEAD'
         ? await env.MMD_BUCKET.head(matchedKey)
-        : await env.MMD_BUCKET.get(matchedKey);
+        : await env.MMD_BUCKET.get(matchedKey, getOpts);
     }
   }
   if (!obj) return null;
@@ -173,12 +217,24 @@ async function handleR2Asset(request, env, rawPath) {
   const headers = new Headers();
   if (typeof obj.writeHttpMetadata === 'function') obj.writeHttpMetadata(headers);
   if (!headers.has('Content-Type')) headers.set('Content-Type', getContentType(key));
-  if (obj.size !== undefined) headers.set('Content-Length', String(obj.size));
+  headers.set('Accept-Ranges', 'bytes');
   if (obj.httpEtag) headers.set('ETag', obj.httpEtag);
   headers.set('Cache-Control', 'public, max-age=31536000, immutable');
   headers.set('Access-Control-Allow-Origin', '*');
 
-  return new Response(request.method === 'HEAD' ? null : obj.body, { headers });
+  let status = 200;
+  if (rangeHeader && obj.range && typeof obj.size === 'number') {
+    const start = obj.range.offset ?? 0;
+    const len = obj.range.length ?? (obj.size - start);
+    const end = Math.min(obj.size - 1, start + len - 1);
+    headers.set('Content-Range', `bytes ${start}-${end}/${obj.size}`);
+    headers.set('Content-Length', String(end - start + 1));
+    status = 206;
+  } else if (obj.size !== undefined) {
+    headers.set('Content-Length', String(obj.size));
+  }
+
+  return new Response(request.method === 'HEAD' ? null : obj.body, { status, headers });
 }
 
 export default {
@@ -205,17 +261,22 @@ export default {
       return env.ASSETS.fetch(new Request(fallbackUrl.toString(), request));
     }
 
-    // 3. Layani model & tekstur MMD langsung dari Cloudflare R2 (/models/mmd/*)
-    if (url.pathname.startsWith('/models/mmd/') && (request.method === 'GET' || request.method === 'HEAD')) {
-      const r2Asset = await handleR2Asset(request, env, url.pathname.slice('/models/mmd/'.length));
-      if (r2Asset) return r2Asset;
+    // 3. Layani seluruh model 3D, audio, & aset berat dari Cloudflare R2 (fallback otomatis ke ASSETS jika belum ada di R2)
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      if (url.pathname.startsWith('/models/mmd/')) {
+        const r2Asset = await handleR2Asset(request, env, url.pathname.slice('/models/mmd/'.length), { allowCaseFallback: true });
+        if (r2Asset) return r2Asset;
+      } else if (url.pathname.startsWith('/models/') || url.pathname.startsWith('/audio/') || url.pathname.startsWith('/developers/')) {
+        const r2Asset = await handleR2Asset(request, env, url.pathname.slice(1), { allowCaseFallback: false });
+        if (r2Asset) return r2Asset;
+      }
     }
 
     // 4. Pemetaan rute halaman
     let targetPath = url.pathname;
     if (targetPath === '/' || targetPath === '') {
       targetPath = '/home.html';
-    } else if (targetPath === '/play') {
+    } else if (targetPath === '/play' || targetPath === '/zona3' || targetPath === '/spectator' || targetPath === '/pengembang') {
       targetPath = '/index.html';
     } else if (targetPath === '/guru') {
       targetPath = '/teacher.html';

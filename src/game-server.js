@@ -4,6 +4,15 @@ import {
   QUESTION_BANK,
   PLAYER_COLORS,
 } from './constants.js';
+import {
+  handleZ3Message,
+  tickZ3,
+  getZ3SnapshotPlayers,
+  onZ3PlayerJoined,
+  onZ3PlayerLeft,
+  onZ3SocketClosed,
+  broadcastZ3,
+} from './zona3-engine.js';
 
 export class GameServer {
   constructor(state, env) {
@@ -13,6 +22,17 @@ export class GameServer {
     this.sessions = new Map();
     this.tickInterval = null;
     this.cleanupInterval = null;
+    this.z3Ctx = {
+      send: (ws, obj) => this.send(ws, obj),
+      broadcastPlayers: (room, obj, skipWs) => this.broadcastToPlayers(room, obj, skipWs),
+      sendHost: (room, obj) => this.sendToHost(room, obj),
+      syncBoard: (room) => this.syncBoard(room),
+      getRoom: (code) => this.rooms.get(code),
+      bindSessionRoom: (session, room, role) => {
+        session.room = room;
+        session.role = role;
+      },
+    };
   }
 
   // Menangani permintaan HTTP & WebSocket upgrade
@@ -65,6 +85,17 @@ export class GameServer {
         }
       }
     }
+    if (room.spectators) {
+      for (const sws of room.spectators) {
+        if (sws !== skipWs && sws.readyState === 1) {
+          try {
+            sws.send(payload);
+          } catch (err) {
+            console.error('Broadcast to spectator error:', err);
+          }
+        }
+      }
+    }
   }
 
   sendToHost(room, obj) {
@@ -73,14 +104,40 @@ export class GameServer {
     }
   }
 
+  recalcTotalScore(p) {
+    const zs = p.zoneScores || { z1: 0, z2: 0, z3: 0 };
+    const explorePts = (p.found ? p.found.size : 0) * 5;
+    const z3Best = Math.max(zs.z3 || 0, p.z3Score || 0);
+    p.score = explorePts + (p.quizScore || 0) + (zs.z1 || 0) + (zs.z2 || 0) + z3Best;
+    return p.score;
+  }
+
+  getZoneStatus(room) {
+    const players = [...room.players.values()];
+    const tz = room.targetZone || 0;
+    const readyCount = tz ? players.filter((p) => p.zone === tz).length : 0;
+    const doneCount = tz ? players.filter((p) => p.doneZone === tz || (tz === 1 && p.found.size >= ORGANELLES.length)).length : 0;
+    return { zone: tz, readyCount, doneCount, total: players.length, zoneReady: !!room.zoneReady };
+  }
+
   getBoard(room) {
-    return [...room.players.values()].map((p) => ({
-      id: p.id,
-      name: p.name,
-      color: p.color,
-      found: p.found.size,
-      score: p.score,
-    }));
+    return [...room.players.values()].map((p) => {
+      const zs = p.zoneScores || { z1: 0, z2: 0, z3: 0 };
+      const z3Best = Math.max(zs.z3 || 0, p.z3Score || 0);
+      return {
+        id: p.id,
+        name: p.name,
+        color: p.color,
+        found: p.found.size,
+        zone: p.zone || 0,
+        done: !!p.done || p.found.size >= ORGANELLES.length || (room.targetZone && p.doneZone === room.targetZone),
+        score: this.recalcTotalScore(p),
+        z1: zs.z1 || 0,
+        z2: zs.z2 || 0,
+        z3: z3Best,
+        quiz: p.quizScore || 0,
+      };
+    });
   }
 
   syncBoard(room) {
@@ -182,19 +239,28 @@ export class GameServer {
       let activePlayersCount = 0;
 
       for (const room of this.rooms.values()) {
-        if (!room.players.size) continue;
-        activePlayersCount += room.players.size;
+        const z3On = !!(room.z3 && room.z3.enabled);
+        if (!room.players.size && !z3On) continue;
+        if (z3On) tickZ3(room, this.z3Ctx);
 
-        if (room.dirty) {
+        const snapPlayers = z3On ? getZ3SnapshotPlayers(room) : [...room.players.values()];
+        activePlayersCount += snapPlayers.length + (z3On ? 1 : 0);
+
+        if (room.dirty && snapPlayers.length > 0) {
           room.dirty = false;
-          this.broadcastToPlayers(room, {
+          const snapMsg = {
             t: 'snap',
-            p: [...room.players.values()].map((p) => [
+            p: snapPlayers.map((p) => [
               p.id,
               +p.x.toFixed(2),
               +p.z.toFixed(2),
             ]),
-          });
+          };
+          if (z3On) {
+            broadcastZ3(room, this.z3Ctx, snapMsg);
+          } else {
+            this.broadcastToPlayers(room, snapMsg);
+          }
         }
       }
 
@@ -267,6 +333,13 @@ export class GameServer {
     const room = session.room;
     const player = session.player;
 
+    if (msg.t.startsWith('z3_')) {
+      handleZ3Message(session, room, msg, this.z3Ctx);
+      this.ensureTickTimer();
+      this.ensureCleanupTimer();
+      return;
+    }
+
     switch (msg.t) {
       case 'host': {
         const inputCode = String(msg.code || '').toUpperCase().trim();
@@ -337,6 +410,9 @@ export class GameServer {
           expr: 'auto',
           found: new Set(),
           score: 0,
+          quizScore: 0,
+          z3Score: 0,
+          zoneScores: { z1: 0, z2: 0, z3: 0 },
           answered: false,
           ws,
         };
@@ -380,6 +456,37 @@ export class GameServer {
         );
 
         this.syncBoard(targetRoom);
+        onZ3PlayerJoined(targetRoom, newPlayer, this.z3Ctx);
+        this.ensureTickTimer();
+        this.ensureCleanupTimer();
+        break;
+      }
+
+      case 'spectate': {
+        const code = String(msg.code || '').toUpperCase().trim();
+        const targetRoom = this.rooms.get(code);
+        if (!targetRoom) {
+          return this.send(ws, { t: 'err', m: 'Kode kelas tidak ditemukan.' });
+        }
+        if (!targetRoom.spectators) targetRoom.spectators = new Set();
+        targetRoom.spectators.add(ws);
+        session.room = targetRoom;
+        session.role = 'spectator';
+
+        this.send(ws, {
+          t: 'spectating',
+          code: targetRoom.code,
+          mode: targetRoom.mode,
+          players: [...targetRoom.players.values()].map((p) => ({
+            id: p.id,
+            name: p.name,
+            color: p.color,
+            x: p.x,
+            z: p.z,
+            expr: p.expr || 'auto',
+          })),
+          board: this.getBoard(targetRoom),
+        });
         this.ensureTickTimer();
         this.ensureCleanupTimer();
         break;
@@ -418,7 +525,113 @@ export class GameServer {
         if (!ORGANELLES.includes(organelleId) || player.found.has(organelleId)) return;
 
         player.found.add(organelleId);
+        if (player.found.size >= ORGANELLES.length) player.done = true;
+        this.recalcTotalScore(player);
         this.syncBoard(room);
+        if (room.mode === 'explore' && room.players.size > 0) {
+          const doneCount = [...room.players.values()].filter((x) => x.done || x.found.size >= ORGANELLES.length).length;
+          if (doneCount >= room.players.size) {
+            const payload = { t: 'all_done', doneCount, total: room.players.size };
+            this.broadcastToPlayers(room, payload);
+            this.sendToHost(room, payload);
+          }
+        }
+        break;
+      }
+
+      case 'start_explore': {
+        if (session.role !== 'host' || !room) return;
+        room.targetZone = 1;
+        room.zoneReady = true;
+        room.mode = 'explore';
+        for (const p of room.players.values()) {
+          p.zone = 1;
+          p.done = p.found.size >= ORGANELLES.length;
+          p.doneZone = p.done ? 1 : 0;
+        }
+        this.broadcastToPlayers(room, { t: 'zone_go', zone: 1 });
+        this.sendToHost(room, { t: 'zone_go', zone: 1, ...this.getZoneStatus(room) });
+        this.syncBoard(room);
+        break;
+      }
+
+      case 'set_zone': {
+        if (session.role !== 'host' || !room) return;
+        const z = Number(msg.zone) | 0;
+        if (z < 1 || z > 3) return;
+        room.targetZone = z;
+        room.zoneReady = false;
+        room.mode = 'zone_wait';
+        for (const p of room.players.values()) {
+          p.doneZone = 0;
+          if (z !== 1) p.done = false;
+        }
+        const st = this.getZoneStatus(room);
+        if (st.total > 0 && st.readyCount >= st.total) {
+          room.zoneReady = true;
+          room.mode = z === 1 ? 'explore' : z === 2 ? 'z2' : 'z3';
+          this.broadcastToPlayers(room, { t: 'zone_go', zone: z });
+          this.sendToHost(room, { t: 'zone_go', zone: z, ...this.getZoneStatus(room) });
+        } else {
+          this.broadcastToPlayers(room, { t: 'zone_wait', ...st });
+          this.sendToHost(room, { t: 'zone_wait', ...st });
+        }
+        this.syncBoard(room);
+        break;
+      }
+
+      case 'at_zone': {
+        if (!player || !room) return;
+        const z = Number(msg.zone) | 0;
+        if (z < 1 || z > 3) return;
+        player.zone = z;
+        const st = this.getZoneStatus(room);
+        if (room.mode === 'zone_wait' && room.targetZone === z) {
+          if (st.total > 0 && st.readyCount >= st.total) {
+            room.zoneReady = true;
+            room.mode = z === 1 ? 'explore' : z === 2 ? 'z2' : 'z3';
+            this.broadcastToPlayers(room, { t: 'zone_go', zone: z });
+            this.sendToHost(room, { t: 'zone_go', zone: z, ...this.getZoneStatus(room) });
+          } else {
+            this.broadcastToPlayers(room, { t: 'zone_wait', ...st });
+            this.sendToHost(room, { t: 'zone_wait', ...st });
+          }
+        }
+        this.syncBoard(room);
+        break;
+      }
+
+      case 'force_zone_go': {
+        if (session.role !== 'host' || !room || !room.targetZone) return;
+        const z = room.targetZone;
+        room.zoneReady = true;
+        room.mode = z === 1 ? 'explore' : z === 2 ? 'z2' : 'z3';
+        for (const p of room.players.values()) p.zone = z;
+        this.broadcastToPlayers(room, { t: 'zone_go', zone: z });
+        this.sendToHost(room, { t: 'zone_go', zone: z, ...this.getZoneStatus(room) });
+        this.syncBoard(room);
+        break;
+      }
+
+      case 'zone_done': {
+        if (!player || !room) return;
+        const z = Number(msg.zone) | 0;
+        if (z < 1 || z > 3) return;
+        player.doneZone = z;
+        player.done = true;
+        const cleanSc = Math.max(0, Math.min(100, Math.round(Number(msg.score) || 0)));
+        if (!player.zoneScores) player.zoneScores = { z1: 0, z2: 0, z3: 0 };
+        if (z === 1) player.zoneScores.z1 = Math.max(player.zoneScores.z1, cleanSc);
+        if (z === 2) player.zoneScores.z2 = Math.max(player.zoneScores.z2, cleanSc);
+        if (z === 3) player.zoneScores.z3 = Math.max(player.zoneScores.z3, cleanSc);
+        this.recalcTotalScore(player);
+        this.syncBoard(room);
+        const st = this.getZoneStatus(room);
+        if (st.total > 0 && st.doneCount >= st.total) {
+          const payload = { t: 'all_done', zone: z, doneCount: st.doneCount, total: st.total };
+          this.broadcastToPlayers(room, payload);
+          this.sendToHost(room, payload);
+        }
         break;
       }
 
@@ -437,7 +650,7 @@ export class GameServer {
 
       case 'expr': {
         if (!player || !room) return;
-        const VALID = ['auto', 'happy', 'normal', 'calm', 'wink', 'surprised', 'angry', 'sad', 'love'];
+        const VALID = ['auto', 'happy', 'normal', 'calm', 'wink', 'surprised', 'angry', 'sad', 'love', 'shy', 'cat', 'pout', 'sing'];
         const e = String(msg.e || 'auto');
         if (!VALID.includes(e)) return;
         const d = Math.max(0, Math.min(10, +msg.d || 0));
@@ -453,6 +666,18 @@ export class GameServer {
           },
           ws
         );
+        break;
+      }
+
+      case 'sync_score': {
+        if (!player || !room) return;
+        const clamp100 = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+        if (!player.zoneScores) player.zoneScores = { z1: 0, z2: 0, z3: 0 };
+        player.zoneScores.z1 = Math.max(player.zoneScores.z1, clamp100(msg.z1));
+        player.zoneScores.z2 = Math.max(player.zoneScores.z2, clamp100(msg.z2));
+        player.zoneScores.z3 = Math.max(player.zoneScores.z3, clamp100(msg.z3));
+        this.recalcTotalScore(player);
+        this.syncBoard(room);
         break;
       }
 
@@ -475,7 +700,8 @@ export class GameServer {
           }
         }
 
-        player.score += gain;
+        player.quizScore = (player.quizScore || 0) + gain;
+        this.recalcTotalScore(player);
         room.res.set(player.id, gain);
         this.send(ws, { t: 'ack', i: room.qi });
 
@@ -501,7 +727,8 @@ export class GameServer {
         room.mode = 'quiz';
 
         for (const p of room.players.values()) {
-          p.score = 0;
+          p.quizScore = 0;
+          this.recalcTotalScore(p);
         }
 
         this.syncBoard(room);
@@ -520,7 +747,8 @@ export class GameServer {
       case 'reset': {
         if (session.role !== 'host' || !room) return;
         for (const p of room.players.values()) {
-          p.score = 0;
+          p.quizScore = 0;
+          this.recalcTotalScore(p);
         }
         this.syncBoard(room);
         break;
@@ -536,10 +764,15 @@ export class GameServer {
       if (room.host === ws) {
         room.host = null;
       }
+    } else if (role === 'spectator') {
+      if (room.spectators) room.spectators.delete(ws);
+    } else if (role === 'projector') {
+      onZ3SocketClosed(room, ws);
     } else if (player) {
       room.players.delete(player.id);
       this.broadcastToPlayers(room, { t: 'left', id: player.id });
       this.syncBoard(room);
+      onZ3PlayerLeft(room, player.id, this.z3Ctx);
 
       if (
         room.qOpen &&

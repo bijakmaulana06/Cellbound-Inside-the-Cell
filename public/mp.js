@@ -2,11 +2,38 @@
 (()=>{
 const EM=['👋','👍','🤔','🎉'];
 const EM_EXPR=['happy','wink','surprised','love'];
-const EXPR_ICO={happy:'😊',normal:'🙂',calm:'😌',wink:'😉',surprised:'😮',angry:'😠',sad:'😢',love:'😍'};
+const EXPR_ICO={happy:'😊',normal:'🙂',calm:'😌',wink:'😉',surprised:'😮',angry:'😠',sad:'😢',love:'😍',shy:'😳',cat:'😺',pout:'😤',sing:'🎤'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let WS=null,myId=null,myName='',qa=null,qLock=false,lastSec=-1,sendT=0,lx=1e9,lz=1e9,BOARD=[],myCol='#4ff0d0';
+let WS=null,myId=null,myName='',qa=null,qLock=false,lastSec=-1,sendT=0,lx=1e9,lz=1e9,BOARD=[],myCol='#ff73f1',SPEC=false,WAIT_MODE=null,WAIT_ZONE={zone:0,readyCount:0,total:0,iAmReady:false},followId=null;
 const peers=new Map(),send=o=>{if(WS&&WS.readyState===1)WS.send(JSON.stringify(o))};
-const bd=document.createElement('div');bd.className='hud';bd.style.cssText='left:auto;right:12px;display:none;max-width:215px';document.body.appendChild(bd);
+const ICO_BK=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M9 12h10"/></svg>`;
+const spCss=document.createElement('style');spCss.textContent=`#spec-hud{position:fixed;left:14px;top:calc(14px + env(safe-area-inset-top,0px));z-index:20;display:none;background:var(--surface-glass-window,rgba(22,24,62,.82));border:1px solid var(--border-subtle,rgba(255,255,255,.15));border-radius:22px;padding:13px 15px;width:min(308px,90vw);backdrop-filter:blur(20px);font-size:13px;box-shadow:var(--shadow-float,0 14px 36px rgba(4,6,24,.46))}
+#spec-hud .sp-top{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}#spec-hud .sp-top b{font-family:var(--font-display,system-ui);color:var(--accent-orchid,#ff73f1);font-size:12.5px;letter-spacing:.06em}
+#spec-hud .sp-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#spec-list{display:flex;flex-direction:column;gap:5px;max-height:38vh;overflow:auto}
+.sp-item{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:8px 11px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--ink-primary,#faf8ff);cursor:pointer;text-align:left;font:600 12.5px var(--font-sans,system-ui);box-shadow:none}
+.sp-item:hover{border-color:rgba(255,168,240,.45);background:rgba(255,255,255,.11);filter:none}.sp-item.on{background:rgba(255,115,241,.16);border-color:rgba(255,140,240,.6)}
+#spec-bar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;display:none;align-items:center;gap:8px;background:var(--surface-glass-window,rgba(22,24,62,.84));border:1px solid rgba(255,168,240,.38);border-radius:999px;padding:8px 16px;font-size:13px;backdrop-filter:blur(18px);max-width:94vw;box-shadow:var(--shadow-float,0 14px 36px rgba(4,6,24,.46))}
+#spec-bar button{min-height:34px;padding:5px 12px;font-size:12.5px}
+#mp-wait{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:22;display:none;width:min(520px,92vw);background:var(--surface-glass-window,rgba(22,24,62,.86));border:1px solid rgba(255,168,240,.42);border-radius:22px;padding:12px 18px;text-align:center;backdrop-filter:blur(22px);box-shadow:0 18px 46px rgba(4,6,24,.55)}
+#mp-wait .mw-badge{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-display,system-ui);font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--accent-peach,#ffb37b);margin-bottom:4px}
+#mp-wait .mw-badge i{width:8px;height:8px;border-radius:50%;background:var(--accent-orchid,#ff73f1);box-shadow:0 0 10px rgba(255,115,241,.9)}
+#mp-wait .mw-title{font-family:var(--font-display,system-ui);font-size:15.5px;font-weight:700;color:var(--ink-primary,#faf8ff);line-height:1.35}
+#mp-wait .mw-sub{font-size:12.5px;color:var(--ink-secondary,#cdc6e6);margin-top:3px;line-height:1.4}
+html.cb-mobile #mp-wait{top:calc(8px + env(safe-area-inset-top,0px));width:min(380px,54vw);padding:7px 12px;border-radius:16px;backdrop-filter:none}
+html.cb-mobile #mp-wait .mw-title{font-size:12.5px}
+html.cb-mobile #mp-wait .mw-sub{font-size:11px}
+html.cb-mobile #mp-board{top:calc(52px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));max-width:175px;padding:6px 8px;font-size:11px}
+html.cb-mobile #mp-board b{font-size:10.5px}
+html.cb-mobile #mp-board li{font-size:10.5px}
+html.cb-mobile #emo{gap:4px}
+html.cb-mobile #emo button{min-height:32px;padding:4px 8px;font-size:14px}
+html.cb-mobile #spec-hud{left:calc(10px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px));width:min(240px,42vw);padding:8px 10px;font-size:11.5px}
+html.cb-mobile #spec-bar{bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:5px 10px;font-size:11.5px;gap:6px}`;document.head.appendChild(spCss);
+const spHud=document.createElement('div');spHud.id='spec-hud';document.body.appendChild(spHud);
+const spBar=document.createElement('div');spBar.id='spec-bar';document.body.appendChild(spBar);
+const waitBanner=document.createElement('div');waitBanner.id='mp-wait';document.body.appendChild(waitBanner);
+const bd=document.createElement('div');bd.id='mp-board';bd.className='hud';bd.style.cssText='left:auto;right:12px;display:none;max-width:215px';document.body.appendChild(bd);
 const eb=document.createElement('div');eb.id='emo';eb.innerHTML=EM.map((e,i)=>`<button data-i="${i}">${e}</button>`).join('');document.body.appendChild(eb);
 eb.onclick=e=>{const b=e.target.closest('button');if(b&&MP)send({t:'emo',i:+b.dataset.i})};
 addEventListener('keydown',e=>{if(MP&&e.target.tagName!=='INPUT'&&/^[1-4]$/.test(e.key))send({t:'emo',i:+e.key-1})});
@@ -22,11 +49,92 @@ function addPeer(p){if(peers.has(p.id))return;
 function delPeer(id){const p=peers.get(id);if(!p)return;S.remove(p.g);p.el.remove();peers.delete(id)}
 function emote(el,i){const s=el.firstChild;s.textContent=EM[i];clearTimeout(el._t);el._t=setTimeout(()=>s.textContent='',2500)}
 function flashBadge(el,ico){if(!el||!ico)return;const s=el.firstChild;s.textContent=ico;clearTimeout(el._t);el._t=setTimeout(()=>s.textContent='',2200)}
+const ZN_LABEL={1:'Zona 1 · The Explorer',2:'Zona 2 · The Protein Factory',3:'Zona 3 · Floor is Lava'};
+function drawWaitUI(L){
+ if(!WAIT_MODE||!MP||SPEC){waitBanner.style.display='none';if(!SPEC)spBar.style.display='none';return}
+ const doneCnt=L.filter(x=>x.done||x.found>=IT.length).length;
+ let badge='RUANG TUNGGU KELAS',title=`Menunggu guru memulai sesi (${L.length} siswa bergabung)`,sub='Kamu sedang dalam Mode Spectator 3D. Gunakan tombol bawah untuk melihat teman sekelas.',actionHtml='';
+ if(WAIT_MODE==='zone_wait'){
+  const zn=WAIT_ZONE.zone||1,zLbl=ZN_LABEL[zn]||('Zona '+zn);
+  badge=`MENUNGGU ZONA ${zn} · ${WAIT_ZONE.readyCount}/${WAIT_ZONE.total||L.length} SIAP`;
+  if(WAIT_ZONE.iAmReady){
+   title=`Kamu sudah di ${zLbl}!`;
+   sub=`Menunggu seluruh siswa masuk ke Zona ${zn} (${WAIT_ZONE.readyCount}/${WAIT_ZONE.total||L.length}) atau guru melanjutkan…`;
+  }else{
+   title=`Guru meminta semua siswa masuk ke ${zLbl}`;
+   sub='Tekan tombol di bawah untuk bergabung ke zona yang diminta.';
+   actionHtml=`<div style="margin-top:8px"><button type="button" class="cb-btn cb-btn-sm" id="mp-ready-zone">Siap Masuk Zona ${zn}</button></div>`;
+  }
+ }else if(WAIT_MODE==='done'){
+  badge='MISI SELESAI · MODE SPECTATOR';
+  title=doneCnt>=L.length&&L.length>0?'Semua siswa telah selesai!':'Menunggu teman lain selesai atau guru melanjutkan…';
+  sub=`Progres kelas: ${doneCnt}/${L.length} siswa selesai. Sambil menunggu, kamu bisa memantau teman di bawah.`;
+ }else if(WAIT_MODE==='quiz_wait'){
+  badge='KUIS SEDANG BERLANGSUNG · SPECTATOR';
+  title='Menunggu pertanyaan berikutnya atau instruksi guru…';
+  sub='Kamu akan otomatis ikut menjawab saat pertanyaan berikutnya dimulai.';
+ }
+ waitBanner.style.display='block';
+ waitBanner.innerHTML=`<div class="mw-badge"><i></i><span>${badge} · ${esc(MP.code)}</span></div><div class="mw-title">${title}</div><div class="mw-sub">${sub}</div>${actionHtml}`;
+ const rBtn=$('mp-ready-zone');
+ if(rBtn){rBtn.onclick=()=>{WAIT_ZONE.iAmReady=true;send({t:'at_zone',zone:WAIT_ZONE.zone});drawWaitUI(L)}}
+ if(followId!==null&&!peers.has(followId))followId=null;
+ const cur=followId!==null?L.find(x=>x.id===followId):null;
+ spBar.style.display='flex';
+ spBar.innerHTML=`<button type="button" class="cb-nav-btn cb-nav-sm" id="sp-prev">◀ Teman</button><span style="white-space:nowrap">${cur?`Memantau <b style="color:${esc(cur.color)}">${esc(cur.name)}</b> · ${cur.found}/${IT.length} · ${cur.score} pts`:'<b>Panorama Sel</b> (Mode Spectator)'}</span><button type="button" class="cb-nav-btn cb-nav-sm" id="sp-next">Teman ▶</button>${cur?'<button type="button" class="cb-nav-btn cb-nav-sm cb-nav-amber" id="sp-all">Panorama</button>':''}`;
+ $('sp-prev').onclick=()=>cycleFollow(-1);$('sp-next').onclick=()=>cycleFollow(1);
+ if($('sp-all'))$('sp-all').onclick=()=>setFollow(null);
+}
+function enterWaitSpectator(mode){
+ WAIT_MODE=mode;
+ target=null;
+ phase='spectate';
+ $('act').classList.remove('is-visible');
+ drawBoard();
+}
+function exitWaitSpectator(nextPhase='explore'){
+ WAIT_MODE=null;
+ followId=null;
+ waitBanner.style.display='none';
+ if(!SPEC)spBar.style.display='none';
+ phase=nextPhase;
+}
 function drawBoard(){const L=BOARD.slice().sort((a,b)=>b.score-a.score||b.found-a.found);
- bd.innerHTML=`<b>KELAS ${esc(MP.code)} · ${L.length} SISWA</b><ul style="columns:1">`+L.slice(0,8).map((p,i)=>`<li class="${p.id===myId?'ok':''}" style="opacity:1;${p.id===myId?'':'color:'+p.color}">${i+1}. ${esc(p.name)} · ${p.found}/${IT.length} · <b>${p.score}</b></li>`).join('')+'</ul>'}
+ if(SPEC){drawSpecHud(L);return}
+ bd.innerHTML=`<b>KELAS ${esc(MP.code)} · ${L.length} SISWA</b><ul style="columns:1">`+L.slice(0,8).map((p,i)=>`<li class="${p.id===myId?'ok':''}" style="opacity:1;${p.id===myId?'':'color:'+p.color}">${i+1}. ${esc(p.name)} ${p.done?'✓':''} · ${p.found}/${IT.length} · <b>${p.score}</b></li>`).join('')+'</ul>';
+ if(WAIT_MODE)drawWaitUI(L);
+}
+function setFollow(id){followId=id;const L=BOARD.slice().sort((a,b)=>b.score-a.score||b.found-a.found);if(SPEC)drawSpecHud(L);else if(WAIT_MODE)drawWaitUI(L)}
+function cycleFollow(dir){const ids=[...peers.keys()];if(!ids.length){setFollow(null);return}if(followId===null){setFollow(dir>0?ids[0]:ids[ids.length-1]);return}const idx=ids.indexOf(followId);setFollow(ids[(idx+dir+ids.length)%ids.length])}
+function drawSpecHud(L){
+ if(!SPEC||!MP)return;
+ if(followId!==null&&!peers.has(followId))followId=null;
+ spHud.style.display='block';
+ spHud.innerHTML=`<div class="sp-top"><b>SPECTATOR · ${esc(MP.code)}</b><span style="font-size:12px;color:var(--ink-secondary)">${L.length} siswa</span></div>
+  <div class="sp-nav"><a class="cb-nav-btn cb-nav-sm is-back" href="/guru" data-nav-label="Membuka Ruang Kendali Guru…">${ICO_BK}<span>Dashboard Guru</span></a><a class="cb-nav-btn cb-nav-sm is-back" href="/" data-nav-label="Kembali ke Layar Utama…">${ICO_BK}<span>Layar Utama</span></a></div>
+  <button type="button" class="sp-item${followId===null?' on':''}" data-fid="all" style="margin-bottom:6px"><span>Panorama Sel (Semua Siswa)</span></button>
+  <div id="spec-list">${L.length?L.map(p=>`<button type="button" class="sp-item${followId===p.id?' on':''}" data-fid="${p.id}"><span style="color:${esc(p.color)}">${followId===p.id?'● ':''}${esc(p.name)}</span><span style="color:#8fb7c4;font-size:11px">${p.found}/${IT.length} · <b style="color:#e8fbff">${p.score}</b></span></button>`).join(''):'<div style="color:#8fb7c4;font-size:12px;padding:6px">Belum ada siswa masuk kelas.</div>'}</div>`;
+ spHud.querySelectorAll('[data-fid]').forEach(btn=>btn.onclick=()=>setFollow(btn.dataset.fid==='all'?null:+btn.dataset.fid));
+ const cur=followId!==null?L.find(x=>x.id===followId):null;
+ spBar.style.display='flex';
+ spBar.innerHTML=`<button type="button" class="cb-nav-btn cb-nav-sm" id="sp-prev" title="Siswa sebelumnya">◀ Sebelumnya</button><span style="white-space:nowrap">${cur?`Mengikuti <b style="color:${esc(cur.color)}">${esc(cur.name)}</b> · ${cur.found}/${IT.length} · ${cur.score} pts`:'<b>Panorama Sel</b> (klik siswa untuk mengikuti)'}</span><button type="button" class="cb-nav-btn cb-nav-sm" id="sp-next" title="Siswa berikutnya">Berikutnya ▶</button>${cur?'<button type="button" class="cb-nav-btn cb-nav-sm cb-nav-amber" id="sp-all">Lepas</button>':''}`;
+ $('sp-prev').onclick=()=>cycleFollow(-1);$('sp-next').onclick=()=>cycleFollow(1);
+ if($('sp-all'))$('sp-all').onclick=()=>setFollow(null);
+}
+function spectateCard(msg){const qs=new URLSearchParams(location.search);const pre=(qs.get('kode')||sessionStorage.cbCode||'').toUpperCase();
+ card(`<div class="card-head"><h2>Pantau Siswa di 3D</h2><span class="cb-badge">MODE SPECTATOR GURU</span></div><p>Masukkan kode kelas dari Dashboard Guru untuk melihat &amp; mengikuti pergerakan siswa secara langsung.</p>${msg?`<div class="fact" style="border-color:var(--state-danger);background:var(--state-danger-bg)"><span>${esc(msg)}</span></div>`:''}<input id="scd" placeholder="KODE KELAS" maxlength="6" style="text-transform:uppercase" value="${esc(pre)}"><div class="row"><a class="cb-nav-btn is-back" href="/guru" data-nav-label="Membuka Ruang Kendali Guru…">${ICO_BK}<span>Dashboard Guru</span></a><button id="sgo" style="margin-left:auto">Masuk Spectator</button></div><div class="cb-card-foot"><a class="cb-nav-btn is-back" href="/" data-nav-label="Kembali ke Layar Utama…">${ICO_BK}<span>Layar Utama</span></a></div>`);
+ $('sgo').onclick=()=>{const c=$('scd').value.trim().toUpperCase();if(!c){spectateCard('Isi kode kelas terlebih dahulu.');return}connectSpectator(c)}}
+function connectSpectator(code,wantFollow=null){
+ if(!/^https?:$/.test(location.protocol)){spectateCard('Mode spectator butuh server (npm start / npx wrangler dev).');return}
+ const wsUrl=window.CB_WS_URL||new URLSearchParams(location.search).get('ws')||((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+ try{WS=new WebSocket(wsUrl)}catch(e){spectateCard('Tidak bisa terhubung ke server.');return}
+ WS.onopen=()=>send({t:'spectate',code});
+ WS.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.t==='spectating'&&wantFollow)followId=+wantFollow;onMsg(d)};
+ WS.onerror=()=>{if(!MP)spectateCard('Tidak bisa terhubung ke server.')};
+ WS.onclose=()=>{if(MP){MP=null;SPEC=false;spHud.style.display=spBar.style.display='none';toast('Koneksi spectator terputus. Muat ulang halaman untuk menghubungkan lagi.',true,8000)}}}
 function joinCard(msg){const qs=new URLSearchParams(location.search);
- card(`<span class="tag">MODE KELAS</span><h2>Gabung Kelas 👥</h2><p>Masukkan nama dan kode kelas dari guru.${msg?`</p><p class="fact" style="border-color:#ff6b6b">${esc(msg)}`:''}</p><input id="nm" placeholder="Nama kamu" maxlength="16" value="${esc(myName)}"><input id="cd" placeholder="KODE KELAS" maxlength="6" style="text-transform:uppercase" value="${esc((qs.get('kode')||'').toUpperCase())}"><div class="row"><button id="jg">Gabung</button><button class="alt" id="bk">Kembali</button></div>`);
- $('bk').onclick=()=>location.reload();
+ card(`<div class="card-head"><h2>Gabung Kelas</h2><span class="cb-badge amber">MODE KELAS</span></div><p>Masukkan nama dan kode kelas dari guru.</p>${msg?`<div class="fact" style="border-color:var(--state-danger);background:var(--state-danger-bg)"><span>${esc(msg)}</span></div>`:''}<input id="nm" placeholder="Nama kamu" maxlength="16" value="${esc(myName)}"><input id="cd" placeholder="KODE KELAS" maxlength="6" style="text-transform:uppercase" value="${esc((qs.get('kode')||'').toUpperCase())}"><div class="row"><button class="cb-nav-btn is-back" id="bk" type="button">${ICO_BK}<span>Pilih Penjelajah</span></button><button id="jg" style="margin-left:auto">Gabung Kelas</button></div><div class="cb-card-foot"><a class="cb-nav-btn is-back" href="/" data-nav-label="Kembali ke Layar Utama…">${ICO_BK}<span>Layar Utama</span></a></div>`);
+ $('bk').onclick=()=>{if(window.openCharMenu)window.openCharMenu(false);else location.reload()};
  $('jg').onclick=()=>{const n=$('nm').value.trim(),c=$('cd').value.trim();if(!n||!c){joinCard('Isi nama dan kode kelas.');return}myName=n;connect(n,c)}}
 function connect(name,code){
  if(!/^https?:$/.test(location.protocol)){joinCard('Mode kelas butuh server. Jalankan: npm start atau npx wrangler dev, lalu buka alamat yang tampil.');return}
@@ -35,38 +143,86 @@ function connect(name,code){
  WS.onopen=()=>send({t:'join',name,code});
  WS.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}onMsg(d)};
  WS.onerror=()=>{if(!MP)joinCard('Tidak bisa terhubung ke server.')};
- WS.onclose=()=>{if(MP){MP=null;bd.style.display=eb.style.display='none';toast('Koneksi ke server terputus. Muat ulang halaman untuk bergabung lagi.',true,8000)}}}
+ WS.onclose=()=>{if(MP){MP=null;WAIT_MODE=null;waitBanner.style.display=spBar.style.display=bd.style.display=eb.style.display='none';toast('Koneksi ke server terputus. Muat ulang halaman untuk bergabung lagi.',true,8000)}}}
 let me=null;
 function onMsg(d){switch(d.t){
- case 'err':joinCard(d.m);break;
+ case 'err':SPEC||location.pathname==='/spectator'?spectateCard(d.m):joinCard(d.m);break;
+ case 'spectating':SPEC=true;MP={code:d.code,spec:true};myId=null;BOARD=d.board;d.players.forEach(addPeer);
+  P.visible=false;$('hud').style.display='none';$('act').style.display='none';eb.style.display='none';bd.style.display='none';
+  close();phase='spectate';drawBoard();
+  toast('Mode Spectator aktif untuk kelas '+d.code+'. Klik nama siswa atau pakai tombol ◀ ▶ untuk mengikuti.',false,4200);break;
  case 'joined':MP={code:d.code};myId=d.id;myCol=d.color;BOARD=d.board;d.players.forEach(addPeer);
   core.material.color.set(myCol);core.material.emissive.set(myCol);if(window.setPlayerColor)window.setPlayerColor(myCol);
   if(window.getCharExpression){const cur=window.getCharExpression();if(cur&&cur!=='auto')send({t:'expr',e:cur})}
-  me=me||mkLabel(myName+' (kamu)',myCol);close();phase='explore';bd.style.display='block';eb.style.display='flex';drawBoard();
-  toast(d.mode==='quiz'?'Kuis sedang berlangsung. Tunggu pertanyaan berikutnya!':'Kamu masuk kelas '+d.code+'. Jelajahi sel bersama teman! Tombol 1-4 untuk emote.',false,4000);
-  if(d.mode==='quiz')phase='challenge';break;
- case 'peer':addPeer(d);break;
- case 'left':delPeer(d.id);break;
+  if(window.CB_PROGRESS&&window.mpSyncScore)window.mpSyncScore(window.CB_PROGRESS.get());
+  me=me||mkLabel(myName+' (kamu)',myCol);close();bd.style.display='block';eb.style.display='flex';
+  if(d.mode==='lobby'){
+   enterWaitSpectator('lobby');
+   toast('Kamu masuk Ruang Tunggu kelas '+d.code+'. Menunggu guru memulai sesi…',false,4200);
+  }else if(d.mode==='quiz'){
+   enterWaitSpectator('quiz_wait');
+   toast('Kuis sedang berlangsung. Kamu di Mode Spectator sampai pertanyaan berikutnya!',false,4200);
+  }else{
+   exitWaitSpectator('explore');drawBoard();
+   toast('Kamu masuk kelas '+d.code+'. Jelajahi sel bersama teman! Tombol 1-4 untuk emote.',false,4000);
+  }
+  break;
+ case 'peer':addPeer(d);if(SPEC||WAIT_MODE)drawBoard();break;
+ case 'left':delPeer(d.id);if(SPEC||WAIT_MODE)drawBoard();break;
  case 'snap':for(const[id,x,z]of d.p){const p=peers.get(id);if(p){p.tx=x;p.tz=z}}break;
  case 'board':BOARD=d.board;if(MP)drawBoard();break;
+ case 'all_done':if(MP&&!SPEC){toast('🎉 Semua siswa di kelas sudah selesai! Menunggu guru melanjutkan.',false,4500);if(WAIT_MODE)drawBoard()}break;
+ case 'zone_wait':{
+  if(SPEC)break;
+  const sameZ=WAIT_ZONE.zone===d.zone&&WAIT_ZONE.iAmReady;
+  WAIT_ZONE={zone:d.zone,readyCount:d.readyCount||0,total:d.total||BOARD.length,iAmReady:sameZ};
+  if(window.z2isActive&&window.z2isActive()&&window.exitZone2Silent)window.exitZone2Silent();
+  close();
+  enterWaitSpectator('zone_wait');
+  break;
+ }
+ case 'zone_go':{
+  if(SPEC)break;
+  WAIT_ZONE={zone:d.zone,readyCount:0,total:0,iAmReady:true};
+  close();
+  exitWaitSpectator('explore');
+  if(d.zone===1){
+   if(window.z2isActive&&window.z2isActive()&&window.exitZone2Silent)window.exitZone2Silent();
+   toast('🚀 Semua siap! Memulai Zona 1 · The Explorer.',false,3500);
+  }else if(d.zone===2){
+   if(window.startZone2)window.startZone2(true);
+   toast('🧬 Semua siap! Memulai Zona 2 · The Protein Factory.',false,3500);
+  }else if(d.zone===3){
+   if(window.z2isActive&&window.z2isActive()&&window.exitZone2Silent)window.exitZone2Silent();
+   if(window.startZone3)window.startZone3(true);
+   toast('🔥 Semua siap! Memulai Zona 3 · Floor is Lava.',false,3500);
+  }
+  break;
+ }
  case 'emote':{const p=d.id===myId?{el:me}:peers.get(d.id);if(p&&p.el)emote(p.el,d.i);if(d.id!==myId&&p&&p.av&&p.av.setExpression&&EM_EXPR[d.i])p.av.setExpression(EM_EXPR[d.i],2.5);break}
  case 'expr':{const p=peers.get(d.id);if(p){if(!d.d)p.expr=d.e;if(p.av&&p.av.setExpression)p.av.setExpression(d.e,d.d||0);if(EXPR_ICO[d.e])flashBadge(p.el,EXPR_ICO[d.e])}break}
- case 'mode':if(d.mode==='quiz'){close();phase='challenge';target=null;toast('Kuis balapan dimulai! Klik organel yang benar secepat mungkin.',false,3000)}break;
- case 'q':close();phase='challenge';qa={...d,t0:performance.now()};qLock=false;lastSec=-1;$('q').style.display='block';renderQ();$('toast').style.display='none';break;
+ case 'mode':
+  if(d.mode==='explore'&&!SPEC){close();exitWaitSpectator('explore');drawBoard();toast('🚀 Guru memulai sesi eksplorasi! Jelajahi 13 organel bersama teman sekelas.',false,3800)}
+  else if(d.mode==='quiz'&&!SPEC){close();exitWaitSpectator('challenge');target=null;toast('Kuis balapan dimulai! Klik organel yang benar secepat mungkin.',false,3000)}
+  break;
+ case 'q':if(SPEC){qa={...d,t0:performance.now()};$('q').style.display='block';renderQ();break}close();exitWaitSpectator('challenge');qa={...d,t0:performance.now()};qLock=false;lastSec=-1;$('q').style.display='block';renderQ();$('toast').style.display='none';break;
  case 'ack':qLock=true;renderQ();break;
  case 'qres':{qa&&(qa.over=true);qLock=true;const o=IT.find(x=>x.id===d.correct),g=d.gain[myId];BOARD=d.board;drawBoard();
   if(o)burst(o.pos,o.rr);
-  toast(g>0?`✅ Benar! +${g} poin. Jawabannya: <b>${o.name}</b>`:`❌ ${g===0?'Salah':'Tidak menjawab'}. Jawaban yang benar: <b>${o?o.name:''}</b>`,!(g>0),3800);
+  if(SPEC){toast(`✅ Jawaban benar: <b>${o?o.name:''}</b>`,false,3500)}
+  else{toast(g>0?`✅ Benar! +${g} poin. Jawabannya: <b>${o.name}</b>`:`❌ ${g===0?'Salah':'Tidak menjawab'}. Jawaban yang benar: <b>${o?o.name:''}</b>`,!(g>0),3800)}
   $('q').innerHTML=`<small>PERTANYAAN ${d.i+1}/${qa.n} · SELESAI</small>${qa.text}`;break}
- case 'final':{qa=null;$('q').style.display='none';BOARD=d.board;drawBoard();phase='panel';
-  const L=d.board.slice().sort((a,b)=>b.score-a.score),md=['🥇','🥈','🥉'];
-  card(`<span class="tag">KUIS SELESAI</span><h2>Papan Peringkat 🏆</h2><div class="fact" style="max-height:46vh;overflow:auto">${L.map((p,i)=>`<div style="display:flex;justify-content:space-between;padding:4px 0;${p.id===myId?'font-weight:800;color:var(--acc)':''}"><span>${md[i]||i+1+'.'} ${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div><div class="row"><button id="ok">Lanjut menjelajah</button></div>`);
+ case 'final':{qa=null;$('q').style.display='none';BOARD=d.board;drawBoard();if(SPEC){toast('🏆 Kuis selesai! Lihat peringkat siswa di panel spectator.',false,5000);break}phase='panel';
+  const L=d.board.slice().sort((a,b)=>b.score-a.score),md=['1.','2.','3.'];
+  card(`<div class="card-head"><h2>Papan Peringkat</h2><span class="cb-badge amber">KUIS SELESAI</span></div><div class="fact" style="max-height:46vh;overflow:auto;display:block">${L.map((p,i)=>`<div style="display:flex;justify-content:space-between;padding:5px 0;${p.id===myId?'font-weight:700;color:var(--acc)':''}"><span>${md[i]||i+1+'.'} ${esc(p.name)}</span><b class="cb-num">${p.score}</b></div>`).join('')}</div><div class="row"><button id="ok">Lanjut Menjelajah</button></div>`);
   $('ok').onclick=()=>{close();phase='explore'};break}
 }}
 function renderQ(){if(!qa)return;const left=Math.max(0,Math.ceil(qa.dur-(performance.now()-qa.t0)/1000));
  $('q').innerHTML=`<small>PERTANYAAN ${qa.i+1}/${qa.n} · ⏱ ${left}s${qLock?' · jawaban terkirim, menunggu...':''}</small>${qa.text}`}
 window.mpAnswer=id=>{if(!qa||qa.over||qLock)return;send({t:'ans',i:qa.i,id})};
-window.mpFound=id=>send({t:'found',id});
+window.mpFound=id=>{send({t:'found',id});if(MP&&!SPEC&&typeof found==='number'&&found>=IT.length){setTimeout(()=>{if(MP&&!SPEC&&phase==='explore'){enterWaitSpectator('done');toast('🎉 Semua 13 organel ditemukan! Masuk Mode Spectator sambil menunggu teman lain atau guru.',false,4500)}},900)}};
+window.mpSyncScore=prog=>{if(!MP||!prog||!prog.scores)return;send({t:'sync_score',z1:prog.scores.z1||0,z2:prog.scores.z2||0,z3:prog.scores.z3||0})};
+window.mpZoneDone=(zone,score)=>{if(!MP||SPEC)return;send({t:'zone_done',zone,score});enterWaitSpectator('done');toast(`✅ Zona ${zone} selesai! Masuk Mode Spectator menunggu teman lain atau guru.`,false,4200)};
 window.mpSendExpr=(e,d=0)=>{if(MP)send(d>0?{t:'expr',e,d}:{t:'expr',e})};
 window.mpTick=(dt,t)=>{if(!MP)return;
  for(const p of peers.values()){const k=Math.min(1,dt*10),mx=p.tx-p.g.position.x,mz=p.tz-p.g.position.z;
@@ -74,9 +230,31 @@ window.mpTick=(dt,t)=>{if(!MP)return;
   if(p.av)p.av.update(dt,t,Math.min(9,Math.hypot(mx,mz)/Math.max(dt,.016)),mx,mz);
   else{p.g.position.y=1.3+Math.sin(t*2+p.ph)*.15;p.r.rotation.z=t}
   tmp.set(p.g.position.x,p.g.position.y+(window.CHAR_HEAD||1.5),p.g.position.z).project(C);p.el.style.display=tmp.z<1?'block':'none';p.el.style.transform=`translate(${(tmp.x*.5+.5)*innerWidth}px,${(-tmp.y*.5+.5)*innerHeight}px) translate(-50%,-50%)`}
- if(me){tmp.set(P.position.x,P.position.y+(window.CHAR_HEAD||1.5),P.position.z).project(C);me.style.display=tmp.z<1?'block':'none';me.style.transform=`translate(${(tmp.x*.5+.5)*innerWidth}px,${(-tmp.y*.5+.5)*innerHeight}px) translate(-50%,-50%)`}
- sendT+=dt;if(sendT>.1){sendT=0;const x=+P.position.x.toFixed(2),z=+P.position.z.toFixed(2);if(x!==lx||z!==lz){lx=x;lz=z;send({t:'pos',x,z})}}
+ if(me&&!SPEC){tmp.set(P.position.x,P.position.y+(window.CHAR_HEAD||1.5),P.position.z).project(C);me.style.display=tmp.z<1?'block':'none';me.style.transform=`translate(${(tmp.x*.5+.5)*innerWidth}px,${(-tmp.y*.5+.5)*innerHeight}px) translate(-50%,-50%)`}
+ if(!SPEC){sendT+=dt;if(sendT>.1){sendT=0;const x=+P.position.x.toFixed(2),z=+P.position.z.toFixed(2);if(x!==lx||z!==lz){lx=x;lz=z;send({t:'pos',x,z})}}}
  if(qa&&!qa.over){const s=Math.ceil(qa.dur-(performance.now()-qa.t0)/1000);if(s!==lastSec){lastSec=s;renderQ()}}}
-const jb=$('join');if(jb)jb.onclick=()=>joinCard();
-if(new URLSearchParams(location.search).get('kode')){const c=$('card');if(c)setTimeout(()=>{if(phase==='intro')joinCard()},50)}
+window.mpSpecCam=(dt,t,cp2,lookAt,camCtl)=>{if(!SPEC&&!WAIT_MODE)return false;
+ const fp=followId!==null?peers.get(followId):null;
+ if(fp){
+  const activePitch=Math.max(.18,Math.min(1.25,camCtl.pitch));
+  const dist=Math.max(8,Math.min(24,camCtl.dist*.85));
+  const hD=Math.cos(activePitch)*dist,vD=Math.sin(activePitch)*dist;
+  const sy=Math.sin(camCtl.yaw),cy=Math.cos(camCtl.yaw);
+  cp2.set(fp.g.position.x+sy*hD,Math.max(2,2.4+vD),fp.g.position.z+cy*hD);
+  lookAt.lerp(tmp.set(fp.g.position.x,2.6,fp.g.position.z),1-Math.exp(-dt*7));
+ }else{
+  const dist=Math.max(22,Math.min(44,camCtl.dist*1.6));
+  const yaw=camCtl.yaw+t*.05;
+  const pitch=Math.max(.35,Math.min(1.25,camCtl.pitch));
+  cp2.set(Math.sin(yaw)*Math.cos(pitch)*dist,Math.max(12,Math.sin(pitch)*dist),Math.cos(yaw)*Math.cos(pitch)*dist);
+  lookAt.lerp(tmp.set(0,1,0),1-Math.exp(-dt*4));
+ }
+ return true};
+addEventListener('keydown',e=>{if(!SPEC)return;if(e.key==='ArrowRight')cycleFollow(1);else if(e.key==='ArrowLeft')cycleFollow(-1)});
+window.openJoinMenu=()=>joinCard();
+const jb=$('join');if(jb)jb.onclick=window.openJoinMenu;
+const _qs=new URLSearchParams(location.search);
+if(location.pathname==='/spectator'||_qs.get('go')==='spectate'){
+ setTimeout(()=>{const c=(_qs.get('kode')||sessionStorage.cbCode||'').toUpperCase();const fl=_qs.get('follow');if(c)connectSpectator(c,fl);else spectateCard()},60);
+}else if(_qs.get('kode')){const c=$('card');if(c)setTimeout(()=>{if(phase==='intro')joinCard()},50)}
 })();

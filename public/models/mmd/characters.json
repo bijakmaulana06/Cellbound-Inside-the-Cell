@@ -23,6 +23,29 @@
       "icon": "🤖",
       "url": "models/Nucleo_Complete.glb",
       "builtin": true
+    },
+    {
+      "id": "cellcy-human",
+      "name": "cellcy (kalo jadi manusia)",
+      "subtitle": "Cyberpop Idol · GLB Rig + 26 Ekspresi",
+      "type": "glb",
+      "format": "GLB",
+      "icon": "🎀",
+      "url": "models/cellcy_rigged_draco_webp.glb",
+      "chibi": false,
+      "builtin": true
+    },
+    {
+      "id": "miko",
+      "name": "Miko",
+      "subtitle": "Anime Cyber Idol · GLB Rig + 24 Ekspresi",
+      "type": "glb",
+      "format": "GLB",
+      "icon": "🎧",
+      "url": "models/Miko.glb",
+      "chibi": false,
+      "anime": true,
+      "builtin": true
     }
   ]
 }

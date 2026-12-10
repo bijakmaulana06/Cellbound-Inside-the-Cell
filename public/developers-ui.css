@@ -1,0 +1,291 @@
+/* CELLBOUND · Profil Pengembang (gaya Pilih Penjelajah + Potret Bersih di Ruang 3D) */
+
+/* Kotak Nama & Informasi di dalam panel kiri #card.charsel */
+.dev-detail-box {
+  position: relative;
+  background: rgba(255, 255, 255, 0.055);
+  border: none;
+  border-radius: 18px;
+  padding: 13px 16px 13px 20px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.dev-detail-box::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 12px;
+  bottom: 12px;
+  width: 4px;
+  border-radius: 99px;
+  background: var(--grad-bar);
+  box-shadow: 0 0 12px rgba(255, 115, 241, 0.65);
+}
+
+.dev-detail-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dev-detail-name {
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.25;
+}
+
+.dev-detail-role {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-cyan);
+  line-height: 1.35;
+}
+
+.dev-detail-role.amber {
+  color: var(--accent-amber);
+}
+
+.dev-detail-info {
+  margin: 8px 0 0 !important;
+  font-size: 13.5px !important;
+  line-height: 1.55 !important;
+  color: var(--ink-secondary) !important;
+}
+
+.dev-detail-links {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.dev-link-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  background: var(--bg-abyss);
+  border: 1px solid var(--border-strong);
+  color: var(--ink-primary);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.dev-link-pill:hover {
+  background: var(--surface-3);
+  border-color: var(--accent-cyan);
+}
+
+/* Potret Bersih di Ruang 3D Kanan */
+#dev-portrait-stage {
+  position: fixed;
+  z-index: 31;
+  left: clamp(64%, 68vw, 72%);
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.96);
+  width: min(300px, calc(100vw - 540px));
+  aspect-ratio: 3 / 4;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 220ms var(--ease-out), transform 240ms var(--ease-out), visibility 0s linear 240ms;
+}
+
+#dev-portrait-stage.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate(-50%, -50%) scale(1);
+  transition: opacity 260ms var(--ease-out), transform 280ms var(--ease-out), visibility 0s linear 0s;
+}
+
+.dev-portrait-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 26px;
+  overflow: hidden;
+  background: var(--surface-glass-window);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 28px 64px rgba(4, 5, 24, 0.6), 0 1px 0 rgba(255, 255, 255, 0.22) inset;
+  transform-style: preserve-3d;
+  transition: border-color 200ms ease, transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dev-portrait-card.amber {
+  border-color: rgba(244, 183, 64, 0.55);
+}
+
+.dev-portrait-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dev-portrait-fallback {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px;
+  text-align: center;
+  background: var(--surface-1);
+}
+
+.dev-portrait-fallback.is-shown {
+  display: flex;
+}
+
+.dev-portrait-initials {
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-weight: 700;
+  color: var(--accent-cyan);
+  line-height: 1;
+}
+
+.dev-portrait-fallback span {
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.dev-portrait-caption {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 32px 16px 14px;
+  background: linear-gradient(0deg, rgba(4, 17, 25, 0.94) 0%, rgba(4, 17, 25, 0.62) 60%, transparent 100%);
+  pointer-events: none;
+}
+
+.dev-portrait-caption strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.2;
+}
+
+.dev-portrait-caption span {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-cyan);
+}
+
+.dev-portrait-card.amber .dev-portrait-caption span {
+  color: var(--accent-amber);
+}
+
+body.dev-mode #toast,
+body.dev-mode #char-load-badge {
+  display: none !important;
+}
+
+@media (max-width: 860px) {
+  body.dev-mode #hud {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-8px);
+  }
+
+  #dev-portrait-stage,
+  #dev-portrait-stage.is-open {
+    left: 50%;
+    top: calc(16px + env(safe-area-inset-top, 0px));
+    width: min(148px, 38vw);
+  }
+
+  #dev-portrait-stage {
+    transform: translate(-50%, -6px) scale(0.96);
+  }
+
+  #dev-portrait-stage.is-open {
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  .dev-portrait-caption {
+    padding: 18px 10px 8px;
+  }
+
+  .dev-portrait-caption strong {
+    font-size: 13px;
+  }
+
+  .dev-portrait-caption span {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  #dev-portrait-stage,
+  #dev-portrait-stage.is-open {
+    left: 77%;
+    top: 50%;
+    width: auto;
+    height: min(260px, 78dvh);
+    aspect-ratio: 3 / 4;
+  }
+
+  #dev-portrait-stage {
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+
+  #dev-portrait-stage.is-open {
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .dev-portrait-caption {
+    padding: 18px 10px 8px;
+  }
+
+  .dev-portrait-caption strong {
+    font-size: 13.5px;
+  }
+
+  .dev-portrait-caption span {
+    display: block;
+    font-size: 11px;
+  }
+
+  .dev-detail-box {
+    padding: 8px 10px;
+  }
+
+  .dev-detail-name {
+    font-size: 14px;
+  }
+
+  .dev-detail-role {
+    font-size: 11.5px;
+  }
+
+  .dev-detail-info {
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #dev-portrait-stage,
+  .dev-portrait-card {
+    transition-duration: 130ms;
+  }
+}

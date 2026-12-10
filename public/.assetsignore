@@ -1,4 +1,10 @@
-# Exclude local MMD models from Cloudflare Workers Static Assets deploy
-models/mmd/*
-!models/mmd/README.txt
+# Model 3D & audio dilayani langsung dari Cloudflare R2 (bucket: cellbound-model) via src/worker.js
+# Tetap simpan file lokal di public/ untuk pengembangan lokal (node server.js), tapi kecualikan dari Workers Assets
+models/*.glb
+models/*.gltf
+models/*.fbx
+models/*.fbx.part*
+models/Cellcy.b64.js
+models/mmd/**
 !models/mmd/characters.json
+audio/**

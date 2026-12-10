@@ -1,4 +1,7 @@
 # Rute untuk hosting statis (Cloudflare Pages/Assets / Netlify / Vercel)
 /          /home.html     200
 /play      /index.html    200
-/guru      /teacher.html  200
+/guru       /teacher.html  200
+/pengembang /index.html    200
+/zona3      /index.html    200
+/spectator /index.html    200

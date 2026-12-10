@@ -1,76 +1,1185 @@
-<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>CELLBOUND · Jelajahi Dunia di Dalam Sel</title><meta name="description" content="Game edukasi 3D tentang organel sel untuk siswa SMA. Ditemani Cellcy, pemandu selmu.">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
-<style>
-:root{--ink:#f3fbff;--mut:#9ec3cf;--teal:#4ff0d0;--gold:#f2c46b;--gold2:#ffe3a3;--line:rgba(242,196,107,.3);color-scheme:dark;box-sizing:border-box}
-*{box-sizing:border-box}html,body{margin:0}html{overflow-x:hidden}
-body{min-height:100vh;color:var(--ink);font-family:Sora,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden;
- background:radial-gradient(1100px 700px at 76% 42%,rgba(79,240,208,.17),transparent 62%),radial-gradient(900px 600px at 6% -8%,rgba(242,196,107,.13),transparent 58%),radial-gradient(700px 500px at 100% 100%,rgba(255,122,217,.07),transparent 60%),linear-gradient(180deg,#04141f,#020b11)}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45))}
-.wrap{position:relative;overflow-x:clip;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);min-height:100vh;max-width:1320px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 28px max(28px,env(safe-area-inset-bottom));gap:12px;align-items:center}
-.copy{position:relative;z-index:2;padding:12px 0}
-.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:11px;font-weight:600;letter-spacing:.28em;color:var(--teal);text-transform:uppercase}
-.eyebrow::before{content:"";width:34px;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
-h1{margin:14px 0 0;font-size:clamp(40px,6.2vw,76px);line-height:1;font-weight:800;letter-spacing:.1em;background:linear-gradient(100deg,var(--gold2) 0%,var(--gold) 38%,#b8f7e4 78%,var(--teal) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 26px rgba(242,196,107,.2))}
-.lead{margin:18px 0 0;max-width:470px;color:var(--mut);line-height:1.75;font-size:15.5px}
-.lead b{color:var(--ink);font-weight:600}
-.zones{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:30px}
-.card{position:relative;background:linear-gradient(160deg,rgba(14,52,70,.62),rgba(5,24,34,.7));border:1px solid var(--line);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:7px;color:inherit;text-decoration:none;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06);transition:transform .25s cubic-bezier(.2,.9,.3,1.3),border-color .25s,box-shadow .25s}
-a.card:hover,a.card:focus-visible{transform:translateY(-5px);border-color:rgba(242,196,107,.75);box-shadow:0 18px 50px rgba(242,196,107,.14),0 10px 40px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.1);outline:none}
-.tag{align-self:flex-start;font-size:10.5px;font-weight:800;letter-spacing:.14em;color:#2a1a00;background:linear-gradient(100deg,var(--gold2),var(--gold));padding:3px 11px;border-radius:99px}
-.card h2{margin:6px 0 0;font-size:19px;letter-spacing:.01em}.card p{margin:0;color:var(--mut);font-size:13.5px;line-height:1.6;flex:1}
-.go{margin-top:8px;font-weight:600;color:var(--teal);font-size:13.5px;display:inline-flex;gap:6px;align-items:center}.go i{font-style:normal;transition:transform .25s}a.card:hover .go i{transform:translateX(5px)}
-form.card{margin-top:14px;flex-direction:column}
-.row{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center;margin-top:6px}
-input{width:100%;padding:13px 15px;border-radius:14px;border:1px solid rgba(158,195,207,.28);background:rgba(2,12,18,.6);color:var(--ink);font:600 14.5px Sora,system-ui,sans-serif;transition:border-color .2s,box-shadow .2s}
-input::placeholder{color:#6f95a2}input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(242,196,107,.18)}
-button{position:relative;overflow:hidden;font:700 14.5px Sora,system-ui,sans-serif;color:#2a1a00;background:linear-gradient(100deg,var(--gold2),var(--gold) 60%,#e0a94a);border:0;border-radius:999px;padding:13px 24px;cursor:pointer;box-shadow:0 8px 26px rgba(242,196,107,.28);transition:transform .2s,box-shadow .2s}
-button:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(242,196,107,.4)}button:active{transform:translateY(0) scale(.98)}
-button::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:shine 4.5s ease-in-out infinite}
-@keyframes shine{0%,55%{left:-60%}100%{left:130%}}
-.err{color:#ff9a9a;font-size:12.5px;min-height:16px;margin-top:2px}
-footer{margin-top:22px;color:var(--mut);font-size:12.5px;line-height:1.9}footer a{color:var(--teal);text-decoration:none;font-weight:600}footer a:hover{text-decoration:underline}
-/* panggung 3D */
-.hero3d{position:relative;align-self:stretch;min-height:600px}.hero3d::before{content:"";position:absolute;left:50%;top:50%;width:150%;height:110%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(79,240,208,.16),rgba(242,196,107,.06) 55%,transparent);pointer-events:none}
-#stage{position:absolute;top:0;bottom:0;left:-16%;width:132%;height:100%;display:block;touch-action:manipulation;cursor:pointer;opacity:0;transition:opacity 1s}
-.ready #stage{opacity:1}
-.loader{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:radial-gradient(circle,rgba(79,240,208,.35),transparent 65%);animation:pulse 1.6s ease-in-out infinite;transition:opacity .6s}
-.loader::after{content:"memuat Cellcy…";position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font-size:12px;color:var(--mut);letter-spacing:.12em}
-.ready .loader{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .5s,visibility 0s .5s}@keyframes pulse{50%{transform:scale(1.25);opacity:.6}}
-#bubble{position:absolute;left:50%;top:5%;transform:translate(-50%,6px) scale(.92);opacity:0;max-width:min(300px,86%);text-align:center;padding:12px 18px;font-size:14.5px;font-weight:600;line-height:1.45;color:#10242d;background:linear-gradient(160deg,#fffdf5,#ffeec6);border-radius:20px;box-shadow:0 14px 40px rgba(0,0,0,.4),0 0 0 2px rgba(242,196,107,.55);pointer-events:none;transition:opacity .35s,transform .35s cubic-bezier(.2,1.4,.4,1)}
-#bubble::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;width:18px;height:18px;background:#ffeec6;transform:rotate(45deg);border-radius:0 0 5px 0;box-shadow:2px 2px 0 rgba(242,196,107,.55)}
-#bubble.show{opacity:1;transform:translate(-50%,0) scale(1)}
-.sapa{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:2}
-.sapa small{color:var(--mut);font-size:11.5px;letter-spacing:.06em}
-#fallback{display:none;position:absolute;left:50%;top:46%;width:220px;margin:-110px 0 0 -110px}
-@media (max-width:900px){.wrap{grid-template-columns:1fr;padding:18px 18px max(28px,env(safe-area-inset-bottom));gap:0}.hero3d{order:-1;min-height:0;height:min(58vh,470px)}#stage{left:0;width:100%}.copy{padding-top:0}.zones{grid-template-columns:1fr}.row{grid-template-columns:1fr 1fr}.row button{grid-column:1/-1}h1{font-size:clamp(36px,11vw,56px)}.eyebrow{font-size:10px}}
-@media (prefers-reduced-motion:reduce){button::after,.loader{animation:none}.card,#bubble{transition:none}}
-</style></head><body>
-<div class="wrap">
- <section class="copy">
-  <span class="eyebrow">Petualangan 3D · Inside The Cell</span>
-  <h1>CELLBOUND</h1>
-  <p class="lead">Menyusutlah, lalu <b>jelajahi dunia di dalam sel</b>. Temukan organel, pahami fungsinya, dan bangun jalur protein dengan tanganmu sendiri, ditemani <b>Cellcy</b>, pemandu kecilmu.</p>
-  <div class="zones">
-   <a class="card" href="/play?go=zona1" data-say="Zona 1: ayo kenali 13 organel bersamaku! 🔬"><span class="tag">ZONA 1</span><h2>The Explorer</h2><p>Jelajahi sel dalam 3D, kenali 13 organel, lalu uji pemahamanmu lewat kuis.</p><span class="go">Mulai bermain <i>→</i></span></a>
-   <a class="card" href="/play?go=zona2" data-say="Zona 2: seret tRNA dan susun protein! 🧬"><span class="tag">ZONA 2</span><h2>The Protein Factory</h2><p>Seret tRNA, vesikel, dan gugus gula untuk menyusun jalur protein sampai tujuannya.</p><span class="go">Mulai bermain <i>→</i></span></a>
-  </div>
-  <form class="card" id="f" autocomplete="off" data-say="Masukkan nama dan kode kelas dari gurumu ya ✏️"><span class="tag">MODE KELAS</span><h2>Gabung kelas</h2><p>Punya kode dari guru? Masukkan di sini.</p>
-   <div class="row"><input id="nm" placeholder="Nama kamu" maxlength="16" aria-label="Nama"><input id="cd" placeholder="KODE KELAS" maxlength="6" style="text-transform:uppercase" aria-label="Kode kelas"><button type="submit">Gabung</button></div><div class="err" id="er" role="alert"></div></form>
-  <footer>Kamu guru? <a href="/guru">Buat kelas</a> · WASD, panah, atau joystick untuk bergerak · E untuk berinteraksi</footer>
- </section>
- <section class="hero3d" id="hero3d" aria-label="Cellcy, pemandu CELLBOUND">
-  <div class="loader"></div><canvas id="stage" aria-label="Cellcy melambaikan tangan"></canvas>
-  <svg id="fallback" viewBox="0 0 100 100" role="img" aria-label="Logo CELLBOUND"><defs><radialGradient id="g" cx="40%" cy="35%"><stop offset="0" stop-color="#1b8aa8"/><stop offset="1" stop-color="#0b3b4f"/></radialGradient></defs><ellipse cx="50" cy="50" rx="44" ry="40" fill="url(#g)" stroke="#4ff0d0" stroke-width="3"/><circle cx="46" cy="47" r="15" fill="#8a6bff" opacity=".8"/><circle cx="50" cy="50" r="6" fill="#ffb347"/></svg>
-  <div id="bubble" role="status" aria-live="polite">Halo! 👋</div>
-  <div class="sapa"><button type="button" id="sapa">Sapa Cellcy 👋</button><small>atau klik Cellcy</small></div>
- </section>
-</div>
-<script src="three.min.js"></script><script src="lib/GLTFLoader.js"></script><script src="cellcy-rig.js"></script><script src="home3d.js"></script>
-<script>
-const q=new URLSearchParams(location.search),cd=document.getElementById('cd'),nm=document.getElementById('nm'),er=document.getElementById('er');
-if(q.get('kode')){cd.value=q.get('kode').toUpperCase().slice(0,6);nm.focus()}
-document.getElementById('f').addEventListener('submit',e=>{e.preventDefault();const n=nm.value.trim(),c=cd.value.trim().toUpperCase();
- if(!n||!c){er.textContent='Isi nama dan kode kelas.';return}
- location.href='/play?go=join&kode='+encodeURIComponent(c)+'&nama='+encodeURIComponent(n)});
-</script></body></html>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>CELLBOUND · Inside The Cell</title>
+  <meta name="description" content="Game edukasi 3D tentang organel sel untuk siswa SMA. Ditemani Cellcy, pemandu selmu.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="ui-theme.css">
+  <script src="mobile-opt.js"></script>
+  <script src="progress.js"></script>
+  <script src="sfx.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg-abyss);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+    }
+
+    /* Full-viewport 3D stage with Dynamic Luminous Aurora Backdrop */
+    .hero3d {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      overflow: hidden;
+      background: var(--grad-aurora);
+    }
+
+    .hero3d::before {
+      content: "";
+      position: absolute;
+      inset: -12%;
+      background:
+        radial-gradient(48% 52% at 86% 16%, rgba(235, 96, 42, 0.56) 0%, transparent 66%),
+        radial-gradient(52% 54% at 54% 62%, rgba(162, 42, 142, 0.44) 0%, transparent 68%),
+        radial-gradient(50% 56% at 14% 86%, rgba(24, 108, 224, 0.48) 0%, transparent 70%);
+      pointer-events: none;
+      animation: cb-aurora-breathe 16s ease-in-out infinite alternate;
+      will-change: transform, opacity;
+    }
+
+    html.cb-mobile .hero3d::before {
+      animation: none;
+      inset: 0;
+    }
+
+    @keyframes cb-aurora-breathe {
+      0%   { transform: translate3d(0, 0, 0) scale(1); opacity: 0.92; }
+      50%  { transform: translate3d(-2.5%, 1.8%, 0) scale(1.06); opacity: 1; }
+      100% { transform: translate3d(2%, -1.5%, 0) scale(1.03); opacity: 0.94; }
+    }
+
+    #stage {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: manipulation;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 650ms var(--ease-out);
+    }
+
+    .ready #stage {
+      opacity: 1;
+    }
+
+    .loader {
+      position: absolute;
+      left: 65%;
+      top: 50%;
+      width: 84px;
+      height: 84px;
+      margin: -42px 0 0 -42px;
+      border-radius: 50%;
+      border: 2px solid var(--border-subtle);
+      border-top-color: var(--accent-cyan);
+      animation: cb-spin 1s linear infinite;
+      transition: opacity 320ms var(--ease-out), visibility 0s linear 320ms;
+    }
+
+    .ready .loader {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #fallback {
+      display: none;
+      position: absolute;
+      left: 65%;
+      top: 48%;
+      width: 210px;
+      margin: -105px 0 0 -105px;
+    }
+
+    /* Character speech HUD plate */
+    #bubble {
+      position: absolute;
+      right: max(28px, 6vw);
+      top: max(84px, 11vh);
+      max-width: min(330px, 84vw);
+      padding: 14px 18px;
+      background: var(--surface-glass-window);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 22px;
+      box-shadow: 0 20px 48px rgba(4, 6, 24, 0.52), 0 1px 0 rgba(255, 255, 255, 0.20) inset;
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      color: var(--ink-primary);
+      font-size: 14.5px;
+      font-weight: 500;
+      line-height: 1.55;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+      transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1), transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 4;
+    }
+
+    #bubble::before {
+      content: "CELLCY";
+      display: block;
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--accent-amber);
+      margin-bottom: 3px;
+    }
+
+    #bubble.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Foreground Game Title HUD Shell (pass-through on empty area) */
+    .title-shell {
+      position: relative;
+      z-index: 3;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(18px, env(safe-area-inset-top)) clamp(18px, 4vw, 48px) max(18px, env(safe-area-inset-bottom));
+      pointer-events: none;
+    }
+
+    .title-shell::before {
+      content: "";
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: min(620px, 65vw);
+      background: linear-gradient(90deg, rgba(8, 11, 32, 0.62) 0%, rgba(12, 14, 42, 0.28) 66%, transparent 100%);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    /* Top Peripheral Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 16px;
+      border-radius: var(--r-pill);
+      background: var(--surface-1-alpha);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-float);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-orchid);
+      box-shadow: 0 0 12px rgba(255, 115, 241, 0.85);
+      flex-shrink: 0;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Left-Docked Game Menu Column */
+    .menu-dock {
+      pointer-events: auto;
+      width: min(460px, 100%);
+      margin: auto 0;
+      padding: 20px 0;
+    }
+
+    .brand-lockup {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+
+    .brand-mark {
+      display: none;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(42px, 5.4vw, 66px);
+      font-weight: 800;
+      line-height: 0.96;
+      letter-spacing: 0.06em;
+      background: var(--grad-wordmark);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .brand-sub {
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      color: rgba(244, 236, 255, 0.82);
+    }
+
+    .lead {
+      margin: 14px 0 0;
+      max-width: 44ch;
+      color: var(--ink-secondary);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .lead b {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    /* View Stack inside Menu Dock (Main Menu / Pilih Zona / Gabung Kelas) */
+    .menu-views {
+      position: relative;
+      margin-top: 24px;
+    }
+
+    .menu-view {
+      display: none;
+      opacity: 0;
+      transform: translateX(-8px);
+      transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+    }
+
+    .menu-view.is-active {
+      display: block;
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Primary Game Command List */
+    .cmd-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cmd-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      min-height: 58px;
+      padding: 13px 18px;
+      border-radius: var(--r-lg);
+      background: var(--surface-1-alpha);
+      border: 1px solid var(--border-subtle);
+      color: var(--ink-primary);
+      text-decoration: none;
+      text-align: left;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      box-shadow: var(--shadow-float);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      transition: background-color 160ms ease, border-color 160ms ease, transform 140ms var(--ease-out), box-shadow 180ms ease;
+    }
+
+    .cmd-item:hover,
+    .cmd-item:focus-visible,
+    .cmd-item.is-selected {
+      background: rgba(52, 42, 114, 0.68);
+      border-color: rgba(255, 168, 240, 0.48);
+      box-shadow: 0 16px 38px rgba(84, 24, 116, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      outline: none;
+    }
+
+    .cmd-item:active {
+      transform: scale(0.985);
+    }
+
+    .cmd-item.cmd-primary {
+      background: var(--grad-primary);
+      border-color: rgba(255, 224, 248, 0.36);
+      color: #ffffff;
+      box-shadow: 0 14px 36px rgba(188, 72, 198, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.38);
+    }
+
+    .cmd-item.cmd-primary:hover,
+    .cmd-item.cmd-primary:focus-visible {
+      filter: brightness(1.07);
+      border-color: rgba(255, 240, 252, 0.56);
+    }
+
+    .cmd-item.cmd-primary .cmd-sub {
+      color: rgba(255, 245, 252, 0.88);
+    }
+
+    .cmd-item.cmd-primary .cb-kbd {
+      background: rgba(255, 255, 255, 0.20);
+      border-color: rgba(255, 255, 255, 0.36);
+      color: #ffffff;
+    }
+
+    .cmd-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .cmd-ico {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .cmd-item.cmd-primary .cmd-ico {
+      background: rgba(255, 255, 255, 0.22);
+      border-color: rgba(255, 255, 255, 0.30);
+    }
+
+    .cmd-title {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      line-height: 1.2;
+    }
+
+    .cmd-sub {
+      display: block;
+      margin-top: 2px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+      line-height: 1.35;
+    }
+
+    /* Sub-panels (Pilih Zona & Gabung Kelas) */
+    .sub-panel {
+      padding: 20px 22px;
+    }
+
+    .sub-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .sub-head h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      background: var(--grad-wordmark);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .zone-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .zone-row {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 13px 15px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--ink-primary);
+      text-decoration: none;
+      transition: background-color 180ms ease, border-color 180ms ease, transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .zone-row:hover,
+    .zone-row:focus-visible {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 168, 240, 0.42);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .zone-row:active {
+      transform: scale(0.985);
+    }
+
+    .zone-row.is-locked {
+      opacity: 0.54;
+      cursor: not-allowed;
+      background: rgba(255, 255, 255, 0.03);
+      border-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .zone-row.is-locked:hover,
+    .zone-row.is-locked:focus-visible {
+      transform: none;
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 107, 122, 0.35);
+    }
+
+    .zone-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+      font-family: var(--font-display);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--accent-peach);
+    }
+
+    .zone-row.is-locked .zone-meta {
+      color: var(--state-danger);
+    }
+
+    .zone-row.is-done .zone-meta {
+      color: var(--state-ok);
+    }
+
+    .score-pill {
+      pointer-events: auto;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 15px;
+      border-radius: var(--r-pill);
+      background: var(--surface-1-alpha);
+      border: 1px solid rgba(255, 179, 123, 0.38);
+      color: var(--ink-primary);
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow-float);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .score-pill b {
+      color: var(--accent-peach);
+    }
+
+    .zone-num {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: rgba(255, 115, 241, 0.14);
+      border: 1px solid rgba(255, 168, 240, 0.28);
+      color: var(--accent-peach);
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .zone-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .zone-info strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .zone-info span {
+      display: block;
+      margin-top: 2px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--ink-secondary);
+    }
+
+    /* Join class form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .field-lbl {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      margin-bottom: 5px;
+    }
+
+    .err {
+      color: var(--state-danger);
+      font-size: 13px;
+      font-weight: 600;
+      min-height: 20px;
+      margin-top: 8px;
+    }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    /* Bottom Control Legend Bar */
+    .bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-legend {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 9px 18px;
+      border-radius: var(--r-pill);
+      background: var(--surface-1-alpha);
+      box-shadow: var(--shadow-float);
+      border: 1px solid var(--border-subtle);
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      backdrop-filter: blur(8px);
+    }
+
+    .ctrl-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stage-hint {
+      pointer-events: auto;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      background: var(--surface-1-alpha);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--r-md);
+      padding: 8px 14px;
+    }
+
+    @media (max-width: 860px) {
+      .hero3d {
+        position: relative;
+        height: 44dvh;
+        min-height: 280px;
+      }
+
+      .loader,
+      #fallback {
+        left: 50%;
+        top: 50%;
+      }
+
+      #bubble {
+        right: auto;
+        left: 50%;
+        top: 14px;
+        transform: translate(-50%, 6px);
+      }
+
+      #bubble.show {
+        transform: translate(-50%, 0);
+      }
+
+      .title-shell {
+        min-height: auto;
+        padding: 14px 16px max(24px, env(safe-area-inset-bottom));
+        gap: 14px;
+      }
+
+      .title-shell::before {
+        display: none;
+      }
+
+      .top-bar {
+        position: fixed;
+        top: max(10px, env(safe-area-inset-top));
+        left: 12px;
+        right: 12px;
+        z-index: 6;
+      }
+
+      .status-pill {
+        display: none;
+      }
+
+      .top-actions {
+        margin-left: auto;
+      }
+
+      .menu-dock {
+        padding: 4px 0 0;
+        margin: 0;
+        width: 100%;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .ctrl-legend .cb-kbd {
+        display: none;
+      }
+
+      .stage-hint {
+        display: none;
+      }
+    }
+
+    /* Mobile Landscape Split-Screen Layout (e.g. 667x375 to 932x430) */
+    @media (orientation: landscape) and (max-height: 540px) {
+      .hero3d {
+        position: fixed;
+        inset: 0;
+        height: 100dvh;
+        min-height: 0;
+      }
+
+      .loader,
+      #fallback {
+        left: 72%;
+        top: 50%;
+      }
+
+      #bubble {
+        left: auto;
+        right: calc(16px + env(safe-area-inset-right, 0px));
+        top: calc(54px + env(safe-area-inset-top, 0px));
+        max-width: min(260px, 38vw);
+        padding: 8px 11px;
+        font-size: 12px;
+        line-height: 1.4;
+        transform: translateY(6px);
+      }
+
+      #bubble.show {
+        transform: translateY(0);
+      }
+
+      #bubble::before {
+        font-size: 10.5px;
+      }
+
+      .title-shell {
+        min-height: 100dvh;
+        padding: max(6px, env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left, 0px));
+        gap: 4px;
+        justify-content: flex-start;
+      }
+
+      .title-shell::before {
+        display: block;
+        width: min(420px, 60vw);
+      }
+
+      .top-bar {
+        position: static;
+        padding-right: 44px;
+      }
+
+      .top-actions .cb-nav-btn {
+        min-height: 30px;
+        padding: 3px 9px;
+        font-size: 11px;
+        gap: 5px;
+      }
+
+      .menu-dock {
+        width: min(350px, 54vw);
+        margin: auto 0;
+        padding: 2px 0;
+      }
+
+      .brand-mark {
+        width: 24px;
+        height: 24px;
+      }
+
+      h1 {
+        font-size: 25px;
+      }
+
+      .lead {
+        margin-top: 4px;
+        font-size: 11.5px;
+        line-height: 1.35;
+      }
+
+      .menu-views {
+        margin-top: 7px;
+      }
+
+      .cmd-list {
+        gap: 5px;
+      }
+
+      .cmd-item {
+        min-height: 36px;
+        padding: 5px 10px;
+        gap: 8px;
+      }
+
+      .cmd-ico {
+        width: 26px;
+        height: 26px;
+      }
+
+      .cmd-ico svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .cmd-title {
+        font-size: 13px;
+      }
+
+      .cmd-sub {
+        font-size: 11px;
+        margin-top: 0;
+      }
+
+      .cmd-item .cb-kbd {
+        display: none;
+      }
+
+      .sub-panel {
+        padding: 12px;
+        max-height: 66dvh;
+        overflow: auto;
+      }
+
+      .sub-head {
+        margin-bottom: 8px;
+      }
+
+      .sub-head h2 {
+        font-size: 16px;
+      }
+
+      .zone-list {
+        gap: 6px;
+      }
+
+      .zone-row {
+        padding: 8px 10px;
+        gap: 9px;
+      }
+
+      .zone-num {
+        width: 28px;
+        height: 28px;
+        font-size: 12px;
+      }
+
+      .zone-info strong {
+        font-size: 13.5px;
+      }
+
+      .zone-info span {
+        font-size: 11.5px;
+        line-height: 1.3;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .cb-input {
+        min-height: 36px;
+        padding: 6px 10px;
+        font-size: 13.5px;
+      }
+
+      .bottom-bar {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .loader {
+        animation: none;
+      }
+      #stage,
+      #bubble,
+      .menu-view,
+      .cmd-item,
+      .zone-row {
+        transition-duration: 140ms;
+      }
+    }
+  </style>
+</head>
+<body>
+  <section class="hero3d" id="hero3d" aria-label="Cellcy, pemandu CELLBOUND">
+    <div class="loader" aria-hidden="true"></div>
+    <canvas id="stage" aria-label="Panggung 3D Cellcy"></canvas>
+    <svg id="fallback" viewBox="0 0 100 100" role="img" aria-label="Logo CELLBOUND">
+      <defs>
+        <radialGradient id="g" cx="40%" cy="35%">
+          <stop offset="0" stop-color="#1b8aa8"/>
+          <stop offset="1" stop-color="#0b3b4f"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="50" cy="50" rx="44" ry="40" fill="url(#g)" stroke="#3ce8c6" stroke-width="3"/>
+      <circle cx="46" cy="47" r="15" fill="#8a6bff" opacity=".8"/>
+      <circle cx="50" cy="50" r="6" fill="#f4b740"/>
+    </svg>
+    <div id="bubble" role="status" aria-live="polite">Halo! Aku Cellcy, pemandu selmu.</div>
+  </section>
+
+  <main class="title-shell">
+    <header class="top-bar">
+      <div class="score-pill" id="home-total-score" aria-live="polite"></div>
+      <nav class="top-actions" aria-label="Tautan Guru dan Pengawas">
+        <a class="cb-nav-btn" href="/spectator" data-nav-label="Memuat Mode Spectator 3D…">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Spectator 3D</span>
+        </a>
+        <a class="cb-nav-btn cb-nav-amber" href="/guru" data-nav-label="Membuka Ruang Kendali Guru…">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg>
+          <span>Panel Guru</span>
+        </a>
+      </nav>
+    </header>
+
+    <section class="menu-dock" aria-label="Menu Utama CELLBOUND">
+      <div class="brand-lockup">
+        <h1>CELLBOUND</h1>
+        <span class="brand-sub">Inside the cell</span>
+      </div>
+      <p class="lead">Menyusutlah ke dalam sel hidup. <b>Jelajahi 13 organel</b>, rakit jalur sintesis protein, dan berpacu di kuis kelas bersama <b>Cellcy</b>.</p>
+
+      <div class="menu-views">
+        <!-- View 1: Main Game Command Menu -->
+        <div class="menu-view is-active" id="view-main" role="menu" aria-label="Menu Permainan">
+          <div class="cmd-list">
+            <a class="cmd-item cmd-primary" id="btn-play" href="/play?go=zona1" data-nav-label="Memasuki Zona 1 · The Explorer…" data-zone="z1" data-say="Ayo mulai ekspedisi ke dalam sel! Pilih karaktermu dan temukan 13 organel.">
+              <span class="cmd-left">
+                <span class="cmd-ico" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+                </span>
+                <span>
+                  <span class="cmd-title">Mulai Ekspedisi</span>
+                  <span class="cmd-sub">Masuk ke Zona 1 dan pilih karakter 3D</span>
+                </span>
+              </span>
+              <span class="cb-kbd">ENTER</span>
+            </a>
+
+            <button type="button" class="cmd-item" id="btn-zones" data-say="Pilih misi: Eksplorasi Sel, Pabrik Protein, atau Floor is Lava!">
+              <span class="cmd-left">
+                <span class="cmd-ico" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+                </span>
+                <span>
+                  <span class="cmd-title">Pilih Zona Misi</span>
+                  <span class="cmd-sub">3 mode permainan 3D yang tersedia</span>
+                </span>
+              </span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+
+            <button type="button" class="cmd-item" id="btn-join" data-say="Punya kode dari gurumu? Masukkan di sini untuk main bareng sekelas.">
+              <span class="cmd-left">
+                <span class="cmd-ico" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </span>
+                <span>
+                  <span class="cmd-title">Gabung Kelas</span>
+                  <span class="cmd-sub">Masukkan kode kelas multiplayer &amp; kuis</span>
+                </span>
+              </span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+
+            <a class="cmd-item" href="/pengembang" data-nav-label="Membuka Profil Pengembang…" data-say="Kenalan yuk dengan tim kreator di balik dunia sel CELLBOUND!">
+              <span class="cmd-left">
+                <span class="cmd-ico" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2"/><path d="M15 12h2"/><path d="M7 16h10"/></svg>
+                </span>
+                <span>
+                  <span class="cmd-title">Profil Pengembang</span>
+                  <span class="cmd-sub">Roster tim kreator &amp; kontribusi</span>
+                </span>
+              </span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- View 2: Pilih Zona Misi -->
+        <div class="menu-view" id="view-zones" aria-label="Pilih Zona Permainan">
+          <div class="cb-panel sub-panel">
+            <div class="sub-head">
+              <h2>Pilih Zona Misi</h2>
+              <button type="button" class="cb-nav-btn is-back" data-back="main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M9 12h10"/></svg><span>Kembali</span></button>
+            </div>
+            <div class="zone-list">
+              <a class="zone-row" data-znum="1" href="/play?go=zona1" data-nav-label="Memasuki Zona 1 · The Explorer…" data-zone="z1" data-say="Zona 1: ayo kenali 13 organel bersamaku dan uji pemahamanmu lewat kuis!">
+                <span class="zone-num cb-num">01</span>
+                <span class="zone-info">
+                  <strong>The Explorer</strong>
+                  <span>Eksplorasi 13 organel dalam 3D lalu taklukkan tantangan identifikasi.</span>
+                  <span class="zone-meta" data-zmeta="1"></span>
+                </span>
+                <svg class="zone-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </a>
+              <a class="zone-row" data-znum="2" href="/play?go=zona2" data-nav-label="Memasuki Zona 2 · The Protein Factory…" data-zone="z2" data-say="Zona 2: seret tRNA, vesikel, dan gugus gula untuk menyusun protein!">
+                <span class="zone-num cb-num">02</span>
+                <span class="zone-info">
+                  <strong>The Protein Factory</strong>
+                  <span>Simulasi translasi mRNA di ribosom, pelipatan RE kasar, dan penyortiran Golgi.</span>
+                  <span class="zone-meta" data-zmeta="2"></span>
+                </span>
+                <svg class="zone-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </a>
+              <a class="zone-row" data-znum="3" href="/zona3" data-nav-label="Memasuki Zona 3 · Floor is Lava…" data-zone="z3" data-say="Zona 3: lantai sitoplasma jadi lava! Lari ke organel yang tepat sebelum waktu habis!">
+                <span class="zone-num cb-num">03</span>
+                <span class="zone-info">
+                  <strong>Floor is Lava</strong>
+                  <span>Baca petunjuk fungsi sel dan capai organel aman dalam 10 ronde sebelum sitoplasma meleleh.</span>
+                  <span class="zone-meta" data-zmeta="3"></span>
+                </span>
+                <svg class="zone-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- View 3: Gabung Kelas -->
+        <div class="menu-view" id="view-join" aria-label="Gabung Kelas Multiplayer">
+          <form class="cb-panel sub-panel" id="f" autocomplete="off" data-say="Masukkan nama panggilan dan 5 karakter kode kelas dari gurumu ya.">
+            <div class="sub-head">
+              <h2>Gabung Kelas</h2>
+              <button type="button" class="cb-nav-btn is-back" data-back="main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M9 12h10"/></svg><span>Kembali</span></button>
+            </div>
+            <p style="margin:0;color:var(--ink-secondary);font-size:14px;line-height:1.5">Masuk ke ruang kelas 3D bersama teman sekelas dan ikuti kuis balapan langsung.</p>
+            <div class="form-grid">
+              <div>
+                <label class="field-lbl" for="nm">Nama Kamu</label>
+                <input class="cb-input" id="nm" placeholder="Contoh: Raka" maxlength="16">
+              </div>
+              <div>
+                <label class="field-lbl" for="cd">Kode Kelas</label>
+                <input class="cb-input cb-num" id="cd" placeholder="ABCDE" maxlength="6" style="text-transform:uppercase;letter-spacing:0.1em">
+              </div>
+            </div>
+            <div class="err" id="er" role="alert"></div>
+            <div class="form-actions">
+              <button type="submit" class="cb-btn cb-btn-amber" style="width:100%">Masuk ke Ruang Kelas</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <footer class="bottom-bar">
+      <div class="ctrl-legend" aria-label="Panduan Kontrol">
+        <span><span class="cb-kbd">WASD</span> / <span class="cb-kbd">Panah</span> Gerak</span>
+        <span><span class="cb-kbd">Mouse</span> Kamera &amp; Klik Lantai</span>
+        <span><span class="cb-kbd">E</span> Interaksi Organel</span>
+      </div>
+    </footer>
+  </main>
+
+  <script src="three.min.js"></script>
+  <script src="lib/GLTFLoader.js"></script>
+  <script src="cellcy-rig.js"></script>
+  <script src="ui-transition.js"></script>
+  <script src="home3d.js"></script>
+  <script>
+    (() => {
+      const views = {
+        main: document.getElementById('view-main'),
+        zones: document.getElementById('view-zones'),
+        join: document.getElementById('view-join')
+      };
+      let currentView = 'main';
+
+      function showView(name) {
+        if (!views[name] || currentView === name) return;
+        Object.entries(views).forEach(([k, el]) => {
+          el.classList.toggle('is-active', k === name);
+        });
+        currentView = name;
+        if (name === 'join') {
+          setTimeout(() => {
+            const nm = document.getElementById('nm');
+            if (nm) nm.focus();
+          }, 80);
+        }
+        if (name === 'main' && window.__home && window.__home.setZoneMood) {
+          window.__home.setZoneMood('z1');
+        }
+      }
+
+      // Sinkronkan status kunci zona & total skor keseluruhan
+      function syncZoneLocks() {
+        if (!window.CB_PROGRESS) return;
+        const p = window.CB_PROGRESS.get();
+        const scPill = document.getElementById('home-total-score');
+        if (scPill) {
+          if (p.total > 0) {
+            scPill.style.display = 'inline-flex';
+            scPill.innerHTML = `<span>Akumulasi Skor</span><b class="cb-num">${p.total}/${p.maxTotal}</b>`;
+          } else {
+            scPill.style.display = 'none';
+          }
+        }
+        const LOCK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+        document.querySelectorAll('.zone-row[data-znum]').forEach(row => {
+          const zn = Number(row.dataset.znum);
+          const unlocked = window.CB_PROGRESS.isZoneUnlocked(zn);
+          const done = zn === 1 ? p.z1Done : zn === 2 ? p.z2Done : p.z3Done;
+          const zScore = zn === 1 ? p.scores.z1 : zn === 2 ? p.scores.z2 : p.scores.z3;
+          const meta = row.querySelector('[data-zmeta]');
+          const arrow = row.querySelector('.zone-arrow');
+          row.classList.toggle('is-locked', !unlocked);
+          row.classList.toggle('is-done', done);
+          if (!unlocked) {
+            row.setAttribute('aria-disabled', 'true');
+            const reason = window.CB_PROGRESS.lockReason(zn);
+            row.dataset.lockReason = reason;
+            row.dataset.say = '🔒 ' + reason;
+            if (meta) meta.textContent = zn === 2 ? '🔒 Terkunci · Selesaikan Zona 1' : '🔒 Terkunci · Selesaikan Zona 2';
+            if (arrow) arrow.outerHTML = LOCK_SVG;
+          } else {
+            row.removeAttribute('aria-disabled');
+            if (meta) meta.textContent = done ? `✓ Selesai · Skor ${zScore}/100` : 'Siap dimainkan';
+          }
+        });
+      }
+      syncZoneLocks();
+      window.addEventListener('cb-devmode-change', syncZoneLocks);
+
+      document.querySelectorAll('.zone-row[data-znum]').forEach(row => {
+        row.addEventListener('click', e => {
+          const zn = Number(row.dataset.znum);
+          if (window.CB_PROGRESS && !window.CB_PROGRESS.isZoneUnlocked(zn)) {
+            e.preventDefault();
+            e.stopPropagation();
+            const msg = window.CB_PROGRESS.lockReason(zn);
+            if (window.__home && window.__home.say) window.__home.say('🔒 ' + msg, 4200);
+          }
+        }, true);
+      });
+
+      document.getElementById('btn-zones').addEventListener('click', () => { syncZoneLocks(); showView('zones'); });
+      document.getElementById('btn-join').addEventListener('click', () => showView('join'));
+      document.querySelectorAll('[data-back]').forEach(btn => {
+        btn.addEventListener('click', () => showView(btn.dataset.back || 'main'));
+      });
+
+      document.querySelectorAll('[data-zone]').forEach(el => {
+        const setMood = () => {
+          if (window.__home && window.__home.setZoneMood) window.__home.setZoneMood(el.dataset.zone);
+        };
+        const resetMood = () => {
+          if (window.__home && window.__home.setZoneMood) window.__home.setZoneMood('z1');
+        };
+        el.addEventListener('mouseenter', setMood);
+        el.addEventListener('focusin', setMood);
+        el.addEventListener('mouseleave', resetMood);
+        el.addEventListener('focusout', resetMood);
+      });
+
+      // Keyboard navigation in main menu (ArrowUp/ArrowDown/Escape)
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && currentView !== 'main') {
+          showView('main');
+          return;
+        }
+        if (currentView !== 'main' || e.target.tagName === 'INPUT') return;
+        const items = [...views.main.querySelectorAll('.cmd-item')];
+        const idx = items.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          items[(idx + 1) % items.length].focus();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          items[(idx - 1 + items.length) % items.length].focus();
+        }
+      });
+
+      const q = new URLSearchParams(location.search);
+      const cd = document.getElementById('cd');
+      const nm = document.getElementById('nm');
+      const er = document.getElementById('er');
+      if (q.get('kode')) {
+        cd.value = q.get('kode').toUpperCase().slice(0, 6);
+        showView('join');
+      }
+
+      document.getElementById('f').addEventListener('submit', e => {
+        e.preventDefault();
+        const n = nm.value.trim();
+        const c = cd.value.trim().toUpperCase();
+        if (!n || !c) {
+          er.textContent = 'Isi nama panggilan dan kode kelas dari gurumu.';
+          return;
+        }
+        er.textContent = '';
+        const targetUrl = '/play?go=join&kode=' + encodeURIComponent(c) + '&nama=' + encodeURIComponent(n);
+        if (window.cbNavigate) {
+          window.cbNavigate(targetUrl, 'Bergabung ke Kelas ' + c + '…', {
+            onBeforeNavigate: () => window.__home && window.__home.zoomIn && window.__home.zoomIn()
+          });
+        } else {
+          location.href = targetUrl;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
