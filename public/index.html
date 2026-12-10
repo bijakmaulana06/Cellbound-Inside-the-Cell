@@ -1284,7 +1284,14 @@
     S.add(new T.HemisphereLight(0x99ffee, 0x103040, PERF.isMobile ? .95 : .6));
     const sun = new T.DirectionalLight(0xffffff, PERF.isMobile ? .8 : .6); sun.position.set(10, 25, 10); S.add(sun);
     const A = 26, B = 19, Y = new T.Vector3(0, 1, 0);
-    const mk = (g, c, o = {}) => new T.Mesh(g, new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .5, metalness: .1 }, o)));
+    const mk = (g, c, o = {}) => {
+      if (PERF.useFastMobileMat) {
+        const po = Object.assign({ color: c, shininess: 42, specular: 0x3b667a }, o);
+        delete po.roughness; delete po.metalness;
+        return new T.Mesh(g, new T.MeshPhongMaterial(po));
+      }
+      return new T.Mesh(g, new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .5, metalness: .1 }, o)));
+    };
     // sitoplasma (lantai)
     const ground = mk(new T.CircleGeometry(1, seg(96, 40)), 0x0b3b4f, { emissive: 0x052233, transparent: true, opacity: .92 });
     ground.scale.set(A, B, 1); ground.rotation.x = -Math.PI / 2; ground.userData = { id: 'sitoplasma', ground: true }; S.add(ground);
@@ -1945,10 +1952,10 @@
       });
     }
     ground.material.color.set(0x14566e);
-    // langit-langit sitoplasma (2-oktaf organik di mobile, 3-oktaf di desktop)
+    // langit-langit sitoplasma (gradasi super cepat di mobile tanpa noise per-piksel, 3-oktaf organik di desktop)
     {
       const skyFrag = PERF.isMobile
-        ? 'uniform float uT;varying vec3 vP;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec3 d=normalize(vP);vec2 p=d.xz/(abs(d.y)+.6)*2.4;float v=n(p+uT*.04)*.68+n(p*2.1-uT*.03)*.32;vec3 c=mix(vec3(.01,.06,.11),vec3(.04,.22,.31),v);c+=vec3(.0,.16,.19)*smoothstep(.55,.9,v);gl_FragColor=vec4(c,1.);}'
+        ? 'varying vec3 vP;void main(){vec3 d=normalize(vP);float h=smoothstep(-0.25,0.85,d.y);vec3 c=mix(vec3(.02,.08,.16),vec3(.05,.21,.31),h);gl_FragColor=vec4(c,1.);}'
         : 'uniform float uT;varying vec3 vP;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec3 d=normalize(vP);vec2 p=d.xz/(abs(d.y)+.6)*2.5;float v=n(p+uT*.04)*.6+n(p*2.1-uT*.03)*.3+n(p*4.3)*.1;vec3 c=mix(vec3(.01,.06,.1),vec3(.04,.22,.3),v);c+=vec3(.0,.15,.18)*smoothstep(.55,.9,v);gl_FragColor=vec4(c,1.);}';
       const dome = new T.Mesh(new T.SphereGeometry(300, seg(32, 20), seg(16, 12)), new T.ShaderMaterial({
         side: T.BackSide, depthWrite: false, fog: false, uniforms: { uT: TU }, vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',

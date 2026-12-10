@@ -28,71 +28,45 @@
     isLowEnd,
     forceLQ,
     forceHQ,
-    // Balanced high-visual, high-FPS mobile profile:
-    // - No multi-pass UnrealBloomPass on mobile (ACESFilmicToneMapping + Fresnel rim glow keeps bioluminescent look)
-    // - Adaptive DPR scales smoothly between minDpr..maxDpr based on real frame time
-    // - Lightweight Cellcy.glb (1.3 MB) default on mobile instead of 33 MB FBX
-    maxDpr: useMobileOpt ? Math.min(window.devicePixelRatio || 1, 1.15) : Math.min(window.devicePixelRatio || 1, 2),
-    minDpr: useMobileOpt ? 0.75 : 1.0,
-    homeMaxDpr: useMobileOpt ? Math.min(window.devicePixelRatio || 1, 1.25) : Math.min(window.devicePixelRatio || 1, 2),
-    antialias: !useMobileOpt && !forceLQ,
+    // Crisp high-res mobile profile:
+    // - Sharp fixed DPR (up to 1.5) + Antialias ON (no blurry 0.75 DPR, no dynamic resize stutter!)
+    // - Fast Blinn-Phong glossy materials on mobile (3-4x faster GPU than PBR + bumpMap + onBeforeCompile)
+    // - Zero multi-pass Bloom & minimal alpha overdraw so phone stays crisp AND smooth 60 FPS
+    maxDpr: useMobileOpt ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2),
+    minDpr: useMobileOpt ? Math.min(window.devicePixelRatio || 1, 1.5) : 1.0,
+    homeMaxDpr: useMobileOpt ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2),
+    antialias: !forceLQ,
     useBloom: !useMobileOpt && !forceLQ,
     bloomScale: useMobileOpt ? 0.5 : 1,
     usePhysicalMat: !useMobileOpt && !forceLQ,
-    useMobileGlowShader: useMobileOpt && !forceLQ,
-    useNoiseTex: !forceLQ,
+    useFastMobileMat: useMobileOpt && !forceLQ,
+    useMobileGlowShader: false,
+    useNoiseTex: !useMobileOpt && !forceLQ,
     noiseSize: useMobileOpt ? 64 : 256,
     noiseOctaves: useMobileOpt ? 2 : 5,
     useRimLights: !useMobileOpt && !forceLQ,
-    membraneCount: useMobileOpt ? 110 : 160,
-    animateMembrane: !forceLQ,
-    membraneFrameSkip: useMobileOpt ? 3 : 1,
-    particleCount: useMobileOpt ? 180 : 450,
-    bokehCount: useMobileOpt ? 14 : 36,
-    shaftCount: useMobileOpt ? 3 : 6,
-    trailCount: useMobileOpt ? 40 : 70,
-    emberCount: useMobileOpt ? 90 : 220,
-    homeParticles: useMobileOpt ? 80 : 170,
-    segScale: useMobileOpt ? 0.65 : 1,
-    rerRibsPerLayer: useMobileOpt ? 10 : 14,
-    nuclearPores: useMobileOpt ? 22 : 34,
-    moteCount: useMobileOpt ? 10 : 18,
+    membraneCount: useMobileOpt ? 96 : 160,
+    animateMembrane: !useMobileOpt && !forceLQ,
+    membraneFrameSkip: 1,
+    particleCount: useMobileOpt ? 90 : 450,
+    bokehCount: useMobileOpt ? 6 : 36,
+    shaftCount: useMobileOpt ? 0 : 6,
+    trailCount: useMobileOpt ? 28 : 70,
+    emberCount: useMobileOpt ? 70 : 220,
+    homeParticles: useMobileOpt ? 60 : 170,
+    segScale: useMobileOpt ? 0.7 : 1,
+    rerRibsPerLayer: useMobileOpt ? 8 : 14,
+    nuclearPores: useMobileOpt ? 20 : 34,
+    moteCount: useMobileOpt ? 8 : 18,
     enableRipples: !forceLQ,
     mmdPhysicsIters: useMobileOpt ? 1 : 3,
     physicsFrameSkip: useMobileOpt ? 2 : 1,
     useLightDefaultChar: useMobileOpt,
-    z2BilayerStep: useMobileOpt ? 1.15 : 0.8,
+    z2BilayerStep: useMobileOpt ? 1.25 : 0.8,
   };
 
-  // Adaptive Dynamic Resolution (Auto-DPR) for mobile: keeps smooth FPS without jarring visual drops
-  let _curDpr = perf.maxDpr;
-  let _emaMs = 16.7;
-  let _dprAccum = 0;
-  let _dprCooldown = 2.0; // wait 2s after startup before adjusting
-  window.CB_DPR_TICK = (renderer, composer, dt) => {
-    if (!useMobileOpt || !renderer || dt <= 0) return;
-    const ms = dt * 1000;
-    if (ms > 120) return; // ignore tab-switch / loading spikes
-    _emaMs = _emaMs * 0.92 + ms * 0.08;
-    _dprAccum += dt;
-    if (_dprCooldown > 0) { _dprCooldown -= dt; return; }
-    if (_dprAccum < 1.2) return;
-    _dprAccum = 0;
-    let nextDpr = _curDpr;
-    if (_emaMs > 24.5 && _curDpr > perf.minDpr) {
-      nextDpr = Math.max(perf.minDpr, +( _curDpr - 0.1 ).toFixed(2));
-    } else if (_emaMs < 18.2 && _curDpr < perf.maxDpr) {
-      nextDpr = Math.min(perf.maxDpr, +( _curDpr + 0.05 ).toFixed(2));
-    }
-    if (nextDpr !== _curDpr) {
-      _curDpr = nextDpr;
-      renderer.setPixelRatio(_curDpr);
-      if (composer && typeof composer.setPixelRatio === 'function') {
-        composer.setPixelRatio(_curDpr);
-      }
-      _dprCooldown = 2.2;
-    }
-  };
+  // No-op: avoid dynamic WebGL framebuffer reallocation stutter & blurry DPR drops on mobile
+  window.CB_DPR_TICK = () => {};
 
   window.CB_MOBILE = isMobile;
   window.CB_PERF = perf;
