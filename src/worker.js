@@ -47,7 +47,7 @@ const BUILTIN_CHARS = [
     type: 'glb',
     format: 'GLB',
     icon: '🎧',
-    url: 'models/Miko.glb?v=4',
+    url: 'models/Miko.glb?v=5',
     chibi: false,
     anime: true,
     builtin: true,
