@@ -33,11 +33,12 @@
         {
             id: 'nucleo-lp',
             name: 'Nucleo',
-            subtitle: 'Karakter Robot · GLB Rig',
+            subtitle: 'Karakter Robot · GLB (Berat di HP)',
             type: 'glb',
             format: 'GLB',
             icon: '🤖',
             url: 'models/Nucleo_Complete.glb',
+            heavy: true,
             builtin: true
         },
         {
@@ -55,13 +56,14 @@
         {
             id: 'miko',
             name: 'Miko',
-            subtitle: 'Anime Cyber Idol · GLB Rig + 24 Ekspresi',
+            subtitle: 'Anime Cyber Idol · High-Poly (Berat di HP)',
             type: 'glb',
             format: 'GLB',
             icon: '🎧',
             url: 'models/Miko.glb',
             chibi: false,
             anime: true,
+            heavy: true,
             builtin: true
         }
     ];
@@ -2331,7 +2333,11 @@
         await window.fetchCharacters();
         let savedId = null;
         try { savedId = localStorage.getItem(STORAGE_KEY); } catch {}
-        const initial = charCatalog.find(c => c.id === savedId) || charCatalog[0] || DEFAULT_CHAR;
+        let initial = charCatalog.find(c => c.id === savedId) || charCatalog[0] || DEFAULT_CHAR;
+        // Di mobile, jangan otomatis memuat ulang model high-poly (Miko 6.4M tris / Nucleo 1.3M tris) agar awal masuk langsung mulus
+        if (IS_MOBILE && initial && initial.heavy) {
+            initial = DEFAULT_CHAR;
+        }
         activeChar = initial;
         window.renderCharPicker(false);
         window.loadCharacter(initial);
