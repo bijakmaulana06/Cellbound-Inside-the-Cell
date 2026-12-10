@@ -60,7 +60,7 @@
             type: 'glb',
             format: 'GLB',
             icon: '🎧',
-            url: 'models/Miko.glb?v=3',
+            url: 'models/Miko.glb?v=4',
             chibi: false,
             anime: true,
             builtin: true
@@ -1930,6 +1930,32 @@
                         }
                         uv.needsUpdate = true;
                         o.userData._uvExpanded16 = true;
+                    }
+                }
+                // Hapus morph target yang 100% nol (contoh: badan 267K tris di Miko.glb yang ikut membawa 24 morph kosong)
+                // agar GPU HP tidak membuang VRAM & vertex-shader loop sia-sia di mesh yang tidak punya ekspresi.
+                if (o.morphTargetInfluences && o.morphTargetInfluences.length && o.geometry && o.geometry.morphAttributes) {
+                    const mPos = o.geometry.morphAttributes.position;
+                    let hasActiveMorph = false;
+                    if (mPos && mPos.length) {
+                        outerMorphCheck:
+                        for (let ti = 0; ti < mPos.length; ti++) {
+                            const arr = mPos[ti] && mPos[ti].array;
+                            if (!arr) continue;
+                            for (let k = 0; k < arr.length; k++) {
+                                if (Math.abs(arr[k]) > 1e-5) { hasActiveMorph = true; break outerMorphCheck; }
+                            }
+                        }
+                    }
+                    if (!hasActiveMorph) {
+                        delete o.geometry.morphAttributes.position;
+                        delete o.geometry.morphAttributes.normal;
+                        delete o.geometry.morphAttributes.tangent;
+                        o.morphTargetInfluences = undefined;
+                        o.morphTargetDictionary = undefined;
+                    } else if (IS_MOBILE && o.geometry.morphAttributes.normal) {
+                        // Di HP, hapus morph normal (ekspresi wajah tetap 100% jalan via morph position, bandwidth GPU turun 50%)
+                        delete o.geometry.morphAttributes.normal;
                     }
                 }
                 const mats = Array.isArray(o.material) ? o.material : [o.material];
