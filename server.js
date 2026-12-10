@@ -107,11 +107,11 @@ function scanMmdDirectory() {
     {
       id: 'miko',
       name: 'Miko',
-      subtitle: 'Anime Cyber Idol · GLB Rig + 24 Ekspresi',
+      subtitle: 'Anime Cyber Idol · GLB Draco + 24 Ekspresi',
       type: 'glb',
       format: 'GLB',
       icon: '🎧',
-      url: 'models/Miko.glb',
+      url: 'models/Miko.glb?v=2',
       chibi: false,
       anime: true,
       builtin: true,

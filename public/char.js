@@ -56,14 +56,13 @@
         {
             id: 'miko',
             name: 'Miko',
-            subtitle: 'Anime Cyber Idol · High-Poly (Berat di HP)',
+            subtitle: 'Anime Cyber Idol · GLB Draco + 24 Ekspresi',
             type: 'glb',
             format: 'GLB',
             icon: '🎧',
-            url: 'models/Miko.glb',
+            url: 'models/Miko.glb?v=2',
             chibi: false,
             anime: true,
-            heavy: true,
             builtin: true
         }
     ];
