@@ -60,7 +60,7 @@
             type: 'glb',
             format: 'GLB',
             icon: '🎧',
-            url: 'models/Miko.glb?v=2',
+            url: 'models/Miko.glb?v=3',
             chibi: false,
             anime: true,
             builtin: true
