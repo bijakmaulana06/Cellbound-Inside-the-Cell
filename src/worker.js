@@ -31,13 +31,14 @@ const BUILTIN_CHARS = [
   },
   {
     id: 'cellcy-human',
-    name: 'cellcy (kalo jadi manusia)',
-    subtitle: 'Cyberpop Idol · GLB Rig + 26 Ekspresi',
+    name: 'Cellcy v2',
+    subtitle: 'Cyberpop Idol · GLB Draco Retopo',
     type: 'glb',
     format: 'GLB',
     icon: '🎀',
-    url: 'models/cellcy_rigged_draco_webp.glb',
+    url: 'models/Cellcy_Rigged_Retopo_Draco.glb',
     chibi: false,
+    anime: true,
     builtin: true,
   },
   {
