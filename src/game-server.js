@@ -106,9 +106,8 @@ export class GameServer {
 
   recalcTotalScore(p) {
     const zs = p.zoneScores || { z1: 0, z2: 0, z3: 0 };
-    const explorePts = (p.found ? p.found.size : 0) * 5;
     const z3Best = Math.max(zs.z3 || 0, p.z3Score || 0);
-    p.score = explorePts + (p.quizScore || 0) + (zs.z1 || 0) + (zs.z2 || 0) + z3Best;
+    p.score = (zs.z1 || 0) + (zs.z2 || 0) + z3Best + (p.quizScore || 0);
     return p.score;
   }
 
@@ -572,8 +571,12 @@ export class GameServer {
         room.mode = 'explore';
         for (const p of room.players.values()) {
           p.zone = 1;
-          p.done = p.found.size >= ORGANELLES.length;
-          p.doneZone = p.done ? 1 : 0;
+          p.found.clear();
+          p.done = false;
+          p.doneZone = 0;
+          if (!p.zoneScores) p.zoneScores = { z1: 0, z2: 0, z3: 0 };
+          p.zoneScores.z1 = 0;
+          this.recalcTotalScore(p);
         }
         this.broadcastToPlayers(room, { t: 'zone_go', zone: 1 });
         this.sendToHost(room, { t: 'zone_go', zone: 1, ...this.getZoneStatus(room) });
@@ -590,7 +593,11 @@ export class GameServer {
         room.mode = 'zone_wait';
         for (const p of room.players.values()) {
           p.doneZone = 0;
-          if (z !== 1) p.done = false;
+          if (!p.zoneScores) p.zoneScores = { z1: 0, z2: 0, z3: 0 };
+          if (z === 1) { p.found.clear(); p.done = false; p.zoneScores.z1 = 0; }
+          else if (z === 2) { p.done = false; p.zoneScores.z2 = 0; }
+          else if (z === 3) { p.done = false; p.zoneScores.z3 = 0; p.z3Score = 0; }
+          this.recalcTotalScore(p);
         }
         const st = this.getZoneStatus(room);
         if (st.total > 0 && st.readyCount >= st.total) {
@@ -716,14 +723,7 @@ export class GameServer {
         let gain = 0;
 
         if (isCorrect) {
-          const elapsed = Date.now() - room.qStart;
-          const timeLeft = Math.max(0, GAME_CONFIG.QUIZ_DURATION_SEC * 1000 - elapsed);
-          gain = 100 + Math.round(timeLeft / 200);
-
-          if (!room.firstRight) {
-            room.firstRight = true;
-            gain += 50; // Bonus penjawab benar tercepat pertama
-          }
+          gain = 10;
         }
 
         player.quizScore = (player.quizScore || 0) + gain;
@@ -774,6 +774,11 @@ export class GameServer {
         if ((session.role !== 'host' && session.role !== 'spectator') || !room) return;
         for (const p of room.players.values()) {
           p.quizScore = 0;
+          p.z3Score = 0;
+          p.zoneScores = { z1: 0, z2: 0, z3: 0 };
+          p.found.clear();
+          p.done = false;
+          p.doneZone = 0;
           this.recalcTotalScore(p);
         }
         this.syncBoard(room);

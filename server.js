@@ -307,9 +307,8 @@ function sendToHost(room, obj) {
 
 function recalcTotalScore(p) {
   const zs = p.zoneScores || { z1: 0, z2: 0, z3: 0 };
-  const explorePts = (p.found ? p.found.size : 0) * 5;
   const z3Best = Math.max(zs.z3 || 0, p.z3Score || 0);
-  p.score = explorePts + (p.quizScore || 0) + (zs.z1 || 0) + (zs.z2 || 0) + z3Best;
+  p.score = (zs.z1 || 0) + (zs.z2 || 0) + z3Best + (p.quizScore || 0);
   return p.score;
 }
 
@@ -690,8 +689,12 @@ wss.on('connection', (ws) => {
         r.mode = 'explore';
         for (const q of r.players.values()) {
           q.zone = 1;
-          q.done = q.found.size >= ORGANELLES.length;
-          q.doneZone = q.done ? 1 : 0;
+          q.found.clear();
+          q.done = false;
+          q.doneZone = 0;
+          if (!q.zoneScores) q.zoneScores = { z1: 0, z2: 0, z3: 0 };
+          q.zoneScores.z1 = 0;
+          recalcTotalScore(q);
         }
         broadcastToPlayers(r, { t: 'zone_go', zone: 1 });
         sendToHost(r, { t: 'zone_go', zone: 1, ...getZoneStatus(r) });
@@ -708,7 +711,11 @@ wss.on('connection', (ws) => {
         r.mode = 'zone_wait';
         for (const q of r.players.values()) {
           q.doneZone = 0;
-          if (z !== 1) q.done = false;
+          if (!q.zoneScores) q.zoneScores = { z1: 0, z2: 0, z3: 0 };
+          if (z === 1) { q.found.clear(); q.done = false; q.zoneScores.z1 = 0; }
+          else if (z === 2) { q.done = false; q.zoneScores.z2 = 0; }
+          else if (z === 3) { q.done = false; q.zoneScores.z3 = 0; q.z3Score = 0; }
+          recalcTotalScore(q);
         }
         const st = getZoneStatus(r);
         if (st.total > 0 && st.readyCount >= st.total) {
@@ -819,14 +826,7 @@ wss.on('connection', (ws) => {
         let gain = 0;
 
         if (ok) {
-          const elapsed = Date.now() - r.qStart;
-          const timeLeft = Math.max(0, GAME_CONFIG.QUIZ_DURATION_SEC * 1000 - elapsed);
-          gain = 100 + Math.round(timeLeft / 200);
-
-          if (!r.firstRight) {
-            r.firstRight = true;
-            gain += 50;
-          }
+          gain = 10;
         }
 
         p.quizScore = (p.quizScore || 0) + gain;
@@ -875,6 +875,11 @@ wss.on('connection', (ws) => {
         if ((ws.role !== 'host' && ws.role !== 'spectator') || !r) return;
         for (const q of r.players.values()) {
           q.quizScore = 0;
+          q.z3Score = 0;
+          q.zoneScores = { z1: 0, z2: 0, z3: 0 };
+          q.found.clear();
+          q.done = false;
+          q.doneZone = 0;
           recalcTotalScore(q);
         }
         syncRoom(r);

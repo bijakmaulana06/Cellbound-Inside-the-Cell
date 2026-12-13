@@ -222,7 +222,6 @@ function onMsg(d){switch(d.t){
  case 'joined':MP={code:d.code};myId=d.id;myCol=d.color;BOARD=d.board;d.players.forEach(addPeer);
   core.material.color.set(myCol);core.material.emissive.set(myCol);if(window.setPlayerColor)window.setPlayerColor(myCol);
   if(window.getCharExpression){const cur=window.getCharExpression();if(cur&&cur!=='auto')send({t:'expr',e:cur})}
-  if(window.CB_PROGRESS&&window.mpSyncScore)window.mpSyncScore(window.CB_PROGRESS.get());
   me=me||mkLabel(myName+' (kamu)',myCol);close();bd.style.display='block';eb.style.display='flex';
   if(d.mode==='lobby'){
    enterWaitSpectator('lobby');
