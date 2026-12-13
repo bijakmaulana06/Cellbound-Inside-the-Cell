@@ -448,6 +448,7 @@
 
   $('z3-exit').onclick = () => exitZone3();
   window.startZone3 = startZone3;
+  window.exitZone3Silent = _runExitZone3;
   window.z3isActive = () => active;
 
   window.z3Tick = (dt, t) => {
