@@ -398,6 +398,16 @@ export class GameServer {
 
         const rawName = String(msg.name || '').replace(/[<>&"'`]/g, '').trim();
         const name = rawName.slice(0, 16) || 'Siswa';
+        const nameKey = name.toLowerCase();
+        const isDup = [...targetRoom.players.values()].some(
+          (q) => q.name.trim().toLowerCase() === nameKey
+        );
+        if (isDup) {
+          return this.send(ws, {
+            t: 'err',
+            m: `Nama "${name}" sudah dipakai di kelas ini. Gunakan nama yang berbeda.`,
+          });
+        }
         const id = targetRoom.nid++;
         const color = PLAYER_COLORS[id % PLAYER_COLORS.length];
 

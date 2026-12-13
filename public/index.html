@@ -1571,7 +1571,22 @@
     const byId = id => IT.find(o => o.id === id);
     let QS = [['Klik struktur yang menjadi <b>pusat kendali sel</b> dan menyimpan DNA.', 'nukleus'], ['Klik bagian yang <b>merakit subunit ribosom</b>.', 'nukleolus'], ['Klik pembatas sel yang <b>mengatur keluar-masuk zat</b> secara selektif.', 'membran'], ['Klik cairan tempat <b>glikolisis</b> dan banyak reaksi metabolisme berlangsung.', 'sitoplasma'], ['Klik struktur kecil <b>tanpa membran</b> yang menerjemahkan mRNA menjadi protein.', 'ribosom'], ['Klik kantung pipih yang <b>ditempeli ribosom</b> dan memproses protein baru.', 'rer'], ['Klik retikulum yang <b>tanpa ribosom</b>, membuat lipid, dan menetralkan racun.', 'rehalus'], ['Klik tumpukan sisterna yang <b>memodifikasi, menyortir, dan mengemas</b> protein.', 'golgi'], ['Klik kantung kecil yang menjadi <b>kurir pengangkut zat</b> antar organel.', 'vesikel'], ['Klik organel berkrista yang menghasilkan <b>ATP</b>.', 'mitokondria'], ['Klik organel berisi <b>enzim hidrolitik</b> untuk pencernaan intrasel.', 'lisosom'], ['Klik organel yang mengubah <b>H₂O₂ beracun menjadi air dan oksigen</b>.', 'peroksisom'], ['Klik pasangan silinder yang membentuk <b>benang spindel</b> saat sel membelah.', 'sentriol']];
     let MP = null, phase = 'intro', found = 0, qi = 0, score = 0, tries = 0, near = null, cdone = false;
-    const keys = {}; addEventListener('keydown', e => { const k = e.key.toLowerCase(); keys[k] = 1; if ((k === 'e' || k === 'enter') && near && phase === 'explore') activate(near) }); addEventListener('keyup', e => keys[e.key.toLowerCase()] = 0);
+    const keys = {};
+    function resetControls() {
+      for (const k in keys) keys[k] = 0;
+      target = null;
+      if (typeof camCtl !== 'undefined' && camCtl) { camCtl.drag = false; camCtl.pid = null; }
+      if (window.JOY) { JOY.x = 0; JOY.y = 0; }
+    }
+    addEventListener('keydown', e => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      const k = e.key.toLowerCase();
+      keys[k] = 1;
+      if ((k === 'e' || k === 'enter') && near && phase === 'explore') activate(near);
+    });
+    addEventListener('keyup', e => { keys[e.key.toLowerCase()] = 0; });
+    addEventListener('blur', resetControls);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) resetControls(); });
     const ICO_INFO = '<svg class="cb-callout-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
     const ORG_COL = {
       membran: '#ff6ba8', sitoplasma: '#4ff0d0', nukleus: '#9c7cff', nukleolus: '#ff8ee8',
@@ -1870,7 +1885,17 @@
       camCtl.drag = false; camCtl.pid = null;
       const canRoam = phase === 'explore' || (phase === 'spectate' && typeof window.mpIsFreeSpec === 'function' && window.mpIsFreeSpec());
       if (wasClick && canRoam) {
-        ray(e); const p = new T.Vector3(); if (rc.ray.intersectPlane(gp, p)) target = p;
+        ray(e); const p = new T.Vector3();
+        if (rc.ray.intersectPlane(gp, p)) {
+          // Pastikan titik tujuan klik selalu berada di dalam batas sel & di luar nukleus terkunci agar karakter tidak lari tanpa henti ke pinggir
+          const te = (p.x / (A - 2.3)) ** 2 + (p.z / (B - 2.3)) ** 2;
+          if (te > 1) { const ts = 1 / Math.sqrt(te); p.x *= ts; p.z *= ts; }
+          if (!byId('nukleus').found) {
+            const nx = p.x - NC.x, nz = p.z - NC.z, nd = Math.hypot(nx, nz);
+            if (nd < 7.1) { const s = 7.1 / Math.max(nd, 0.01); p.x = NC.x + nx * s; p.z = NC.z + nz * s; }
+          }
+          target = p;
+        }
       }
     });
     addEventListener('pointercancel', e => { touchPts.delete(e.pointerId); if (touchPts.size < 2) pinchDist0 = 0; camCtl.drag = false; camCtl.pid = null });
@@ -1943,7 +1968,7 @@
         if (spd * drag < .04) vel.set(0, 0, 0);
       }
       P.position.x += vel.x * dt; P.position.z += vel.z * dt; P.position.y = 0;
-      const e = (P.position.x / (A - 2)) ** 2 + (P.position.z / (B - 2)) ** 2; if (e > 1) { const s = 1 / Math.sqrt(e); P.position.x *= s; P.position.z *= s }
+      const e = (P.position.x / (A - 2)) ** 2 + (P.position.z / (B - 2)) ** 2; if (e > 1) { const s = 1 / Math.sqrt(e); P.position.x *= s; P.position.z *= s; if (target && Math.hypot(target.x - P.position.x, target.z - P.position.z) < 1.2) target = null; }
       if (!byId('nukleus').found) { const ox = P.position.x - NC.x, oz = P.position.z - NC.z, dd = Math.hypot(ox, oz); if (dd < 6.8) { P.position.x = NC.x + ox / dd * 6.8; P.position.z = NC.z + oz / dd * 6.8 } }
       if (window.charTick) charTick(dt, t, Math.hypot(vel.x, vel.z));
       // prompt

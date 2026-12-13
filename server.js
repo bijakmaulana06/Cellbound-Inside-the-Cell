@@ -524,6 +524,16 @@ wss.on('connection', (ws) => {
 
         const name =
           String(msg.name || '').replace(/[<>&"'`]/g, '').trim().slice(0, 16) || 'Siswa';
+        const nameKey = name.toLowerCase();
+        const isDup = [...room.players.values()].some(
+          (q) => q.name.trim().toLowerCase() === nameKey
+        );
+        if (isDup) {
+          return sendJson(ws, {
+            t: 'err',
+            m: `Nama "${name}" sudah dipakai di kelas ini. Gunakan nama yang berbeda.`,
+          });
+        }
         const id = room.nid++;
         const color = PLAYER_COLORS[id % PLAYER_COLORS.length];
 
