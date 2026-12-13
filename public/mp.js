@@ -312,7 +312,7 @@ function renderQ(){
  const urgent=left<=5;
  $('q').innerHTML=`<div class="q-head"><span class="q-num">PERTANYAAN ${qa.i+1}/${qa.n}${qLock?' · TERKIRIM':''}</span><span class="q-timer${urgent?' urgent':''}">⏱ ${left}s</span></div><div class="q-text">${qa.text}</div><div class="q-bar"><i style="width:${pct.toFixed(1)}%"></i></div>`;
 }
-window.mpAnswer=id=>{if(!qa||qa.over||qLock)return;send({t:'ans',i:qa.i,id})};
+window.mpAnswer=id=>{if(!qa||qa.over||qLock)return;send({t:'ans',i:qa.i,id});const o=IT.find(x=>x.id===id);if(o)toast(`Jawaban terkirim: <b>${o.name}</b>`,false,2000)};
 window.mpFound=id=>{send({t:'found',id});if(MP&&!SPEC&&typeof found==='number'&&found>=IT.length){setTimeout(()=>{if(MP&&!SPEC&&phase==='explore'){enterWaitSpectator('done');toast('🎉 Semua 13 organel ditemukan! Masuk Mode Spectator sambil menunggu teman lain atau guru.',false,4500)}},900)}};
 window.mpSyncScore=prog=>{if(!MP||!prog||!prog.scores)return;send({t:'sync_score',z1:prog.scores.z1||0,z2:prog.scores.z2||0,z3:prog.scores.z3||0})};
 window.mpZoneDone=(zone,score)=>{if(!MP||SPEC)return;send({t:'zone_done',zone,score});enterWaitSpectator('done');toast(`✅ Zona ${zone} selesai! Masuk Mode Spectator menunggu teman lain atau guru.`,false,4200)};
