@@ -970,7 +970,7 @@
                 <span class="zone-num cb-num">01</span>
                 <span class="zone-info">
                   <strong>The Explorer</strong>
-                  <span>Eksplorasi 13 organel dalam 3D lalu taklukkan tantangan identifikasi.</span>
+                  <span>Jelajahi 13 organel dalam 3D lalu jawab kuis identifikasi.</span>
                   <span class="zone-meta" data-zmeta="1"></span>
                 </span>
                 <svg class="zone-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
@@ -1004,7 +1004,7 @@
               <h2>Gabung Kelas</h2>
               <button type="button" class="cb-nav-btn is-back" data-back="main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M9 12h10"/></svg><span>Kembali</span></button>
             </div>
-            <p style="margin:0;color:var(--ink-secondary);font-size:14px;line-height:1.5">Masuk ke ruang kelas 3D bersama teman sekelas dan ikuti kuis balapan langsung.</p>
+            <p style="margin:0;color:var(--ink-secondary);font-size:14px;line-height:1.5">Masuk ke ruang kelas 3D bersama teman sekelas.</p>
             <div class="form-grid">
               <div>
                 <label class="field-lbl" for="nm">Nama Kamu</label>
@@ -1091,8 +1091,8 @@
             row.setAttribute('aria-disabled', 'true');
             const reason = window.CB_PROGRESS.lockReason(zn);
             row.dataset.lockReason = reason;
-            row.dataset.say = '🔒 ' + reason;
-            if (meta) meta.textContent = zn === 2 ? '🔒 Terkunci · Selesaikan Zona 1' : '🔒 Terkunci · Selesaikan Zona 2';
+            row.dataset.say = reason;
+            if (meta) meta.textContent = zn === 2 ? 'Terkunci · Selesaikan Zona 1' : 'Terkunci · Selesaikan Zona 2';
             if (arrow) arrow.outerHTML = LOCK_SVG;
           } else {
             row.removeAttribute('aria-disabled');
@@ -1110,7 +1110,7 @@
             e.preventDefault();
             e.stopPropagation();
             const msg = window.CB_PROGRESS.lockReason(zn);
-            if (window.__home && window.__home.say) window.__home.say('🔒 ' + msg, 4200);
+            if (window.__home && window.__home.say) window.__home.say(msg, 4200);
           }
         }, true);
       });

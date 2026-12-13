@@ -398,18 +398,18 @@
           if ($('force-go')) $('force-go').style.display = 'inline-flex';
         } else if (d.t === 'zone_go') {
           $('cur').style.display = 'flex';
-          $('cur').innerHTML = `<div><b>🚀 Game Dimulai · Zona ${d.zone} Aktif!</b> Siswa yang selesai lebih dulu otomatis masuk Mode Spectator menunggu teman lain.</div>`;
+          $('cur').innerHTML = `<div><b>Game Dimulai · Zona ${d.zone} Aktif.</b> Siswa yang selesai lebih dulu otomatis masuk Mode Spectator.</div>`;
           if ($('force-go')) $('force-go').style.display = 'none';
           if ($('stop')) $('stop').style.display = 'none';
         } else if (d.t === 'mode') {
           $('cur').style.display = 'flex';
           if (d.mode === 'explore') {
-            $('cur').innerHTML = '<div><b>Game Dimulai!</b> Siswa sedang menjelajahi 13 organel. Siswa yang selesai otomatis masuk Mode Spectator menunggu teman lain.</div>';
+            $('cur').innerHTML = '<div><b>Game Dimulai.</b> Siswa sedang menjelajahi 13 organel. Siswa yang selesai otomatis masuk Mode Spectator.</div>';
             if ($('stop')) $('stop').style.display = 'none';
           }
         } else if (d.t === 'all_done') {
           $('cur').style.display = 'flex';
-          $('cur').innerHTML = `<div><b>🎉 Semua Siswa Selesai${d.zone ? ' di Zona ' + d.zone : ''} (${d.doneCount}/${d.total})!</b> Pilih <b>Zona 2</b> / <b>Zona 3</b> di atas untuk melanjutkan.</div>`;
+          $('cur').innerHTML = `<div><b>Semua Siswa Selesai${d.zone ? ' di Zona ' + d.zone : ''} (${d.doneCount}/${d.total}).</b> Pilih <b>Zona 2</b> atau <b>Zona 3</b> di atas untuk lanjut.</div>`;
         } else if (d.t === 'board') {
           board(d.board);
         } else if (d.t === 'err') {

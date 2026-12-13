@@ -172,7 +172,7 @@ function drawSpecHud(L){
   <button type="button" class="sp-item${followId===null?' on':''}" data-fid="all" style="margin-bottom:6px"><span>Panorama Sel (Semua Siswa)</span></button>
   <div id="spec-list">${L.length?L.map(p=>`<button type="button" class="sp-item${followId===p.id?' on':''}" data-fid="${p.id}"><span style="color:${esc(p.color)}">${followId===p.id?'● ':''}${esc(p.name)}</span><span style="color:#8fb7c4;font-size:11px">${p.found}/${IT.length} · <b style="color:#e8fbff">${p.score}</b></span></button>`).join(''):'<div style="color:#8fb7c4;font-size:12px;padding:6px">Belum ada siswa masuk kelas.</div>'}</div>`;
  spHud.querySelectorAll('[data-fid]').forEach(btn=>btn.onclick=()=>setFollow(btn.dataset.fid==='all'?null:+btn.dataset.fid));
- const bStart=$('sp-start-game');if(bStart)bStart.onclick=()=>{send({t:'start_explore'});toast('🚀 Memulai Game untuk semua siswa!',false,2600)};
+ const bStart=$('sp-start-game');if(bStart)bStart.onclick=()=>{send({t:'start_explore'});toast('Game dimulai untuk semua siswa.',false,2600)};
  const bZ1=$('sp-z1');if(bZ1)bZ1.onclick=()=>send({t:'set_zone',zone:1});
  const bZ2=$('sp-z2');if(bZ2)bZ2.onclick=()=>send({t:'set_zone',zone:2});
  const bZ3=$('sp-z3');if(bZ3)bZ3.onclick=()=>send({t:'set_zone',zone:3});
@@ -242,7 +242,7 @@ function onMsg(d){switch(d.t){
  case 'left':delPeer(d.id);if(SPEC||WAIT_MODE)drawBoard();break;
  case 'snap':for(const[id,x,z]of d.p){const p=peers.get(id);if(p){p.tx=x;p.tz=z}}break;
  case 'board':BOARD=d.board;if(MP)drawBoard();break;
- case 'all_done':if(SPEC){toast(`🎉 Semua siswa selesai${d.zone?' di Zona '+d.zone:''}! Pilih zona berikutnya di panel kiri.`,false,4800);drawBoard();break}if(MP){toast('🎉 Semua siswa di kelas sudah selesai! Menunggu guru melanjutkan.',false,4500);if(WAIT_MODE)drawBoard()}break;
+ case 'all_done':if(SPEC){toast(`Semua siswa selesai${d.zone?' di Zona '+d.zone:''}. Pilih zona berikutnya di panel kiri.`,false,4800);drawBoard();break}if(MP){toast('Semua siswa sudah selesai. Menunggu guru melanjutkan.',false,4500);if(WAIT_MODE)drawBoard()}break;
  case 'zone_wait':{
   if(SPEC){SPEC_STATE={mode:'zone_wait',zone:d.zone,readyCount:d.readyCount||0,total:d.total||BOARD.length};drawBoard();break}
   const sameZ=WAIT_ZONE.zone===d.zone&&WAIT_ZONE.iAmReady;
@@ -253,20 +253,20 @@ function onMsg(d){switch(d.t){
   break;
  }
  case 'zone_go':{
-  if(SPEC){SPEC_STATE={mode:d.zone===1?'explore':d.zone===2?'z2':'z3',zone:d.zone,readyCount:0,total:BOARD.length};drawBoard();toast(`🚀 Zona ${d.zone} dimulai untuk semua siswa!`,false,3200);break}
+  if(SPEC){SPEC_STATE={mode:d.zone===1?'explore':d.zone===2?'z2':'z3',zone:d.zone,readyCount:0,total:BOARD.length};drawBoard();toast(`Zona ${d.zone} dimulai untuk semua siswa.`,false,3200);break}
   WAIT_ZONE={zone:d.zone,readyCount:0,total:0,iAmReady:true};
   close();
   exitWaitSpectator('explore');
   if(d.zone===1){
    if(window.z2isActive&&window.z2isActive()&&window.exitZone2Silent)window.exitZone2Silent();
-   toast('🚀 Semua siap! Memulai Zona 1 · The Explorer.',false,3500);
+   toast('Memulai Zona 1 · The Explorer.',false,3500);
   }else if(d.zone===2){
    if(window.startZone2)window.startZone2(true);
-   toast('🧬 Semua siap! Memulai Zona 2 · The Protein Factory.',false,3500);
+   toast('Memulai Zona 2 · The Protein Factory.',false,3500);
   }else if(d.zone===3){
    if(window.z2isActive&&window.z2isActive()&&window.exitZone2Silent)window.exitZone2Silent();
    if(window.startZone3)window.startZone3(true);
-   toast('🔥 Semua siap! Memulai Zona 3 · Floor is Lava.',false,3500);
+   toast('Memulai Zona 3 · Floor is Lava.',false,3500);
   }
   break;
  }
@@ -275,8 +275,8 @@ function onMsg(d){switch(d.t){
  case 'char':{const p=peers.get(d.id);if(p&&d.charId){p.charId=d.charId;attachPeerAvatar(p)}break}
  case 'mode':
   if(SPEC){SPEC_STATE.mode=d.mode;drawBoard();break}
-  if(d.mode==='explore'){close();exitWaitSpectator('explore');drawBoard();toast('🚀 Guru memulai sesi eksplorasi! Jelajahi 13 organel bersama teman sekelas.',false,3800)}
-  else if(d.mode==='quiz'){close();exitWaitSpectator('challenge');target=null;toast('Kuis balapan dimulai! Klik organel yang benar secepat mungkin.',false,3000)}
+  if(d.mode==='explore'){close();exitWaitSpectator('explore');drawBoard();toast('Sesi eksplorasi dimulai. Jelajahi 13 organel bersama teman sekelas.',false,3800)}
+  else if(d.mode==='quiz'){close();exitWaitSpectator('challenge');target=null;toast('Kuis dimulai. Klik organel yang benar.',false,3000)}
   break;
  case 'q':if(SPEC){SPEC_STATE.mode='quiz';qa={...d,t0:performance.now()};$('q').style.display='block';renderQ();drawBoard();break}close();exitWaitSpectator('challenge');qa={...d,t0:performance.now()};qLock=false;lastSec=-1;$('q').style.display='block';renderQ();$('toast').style.display='none';break;
  case 'ack':qLock=true;renderQ();break;
@@ -288,16 +288,16 @@ function onMsg(d){switch(d.t){
   BOARD=d.board;drawBoard();
   if(o)burst(o.pos,o.rr);
   if(SPEC){
-   toast(`✅ Jawaban benar: <b>${o?o.name:''}</b>`,false,3500);
+   toast(`Jawaban benar: <b>${o?o.name:''}</b>`,false,3500);
   }else if(!WAIT_MODE&&hadQ){
-   toast(g>0?`✅ Benar! +${g} poin. Jawabannya: <b>${o?o.name:''}</b>`:`❌ ${g===0?'Salah':'Tidak menjawab'}. Jawaban yang benar: <b>${o?o.name:''}</b>`,!(g>0),3800);
+   toast(g>0?`Benar! +${g} poin. Jawabannya: <b>${o?o.name:''}</b>`:`${g===0?'Salah':'Tidak menjawab'}. Jawaban benar: <b>${o?o.name:''}</b>`,!(g>0),3800);
   }
   if(qa){
    const tot=qa.n||d.n||'?';
    $('q').innerHTML=`<div class="q-head"><span class="q-num">PERTANYAAN ${(d.i|0)+1}/${tot}</span><span class="q-timer done">SELESAI</span></div><div class="q-text">${qa.text||''}</div>`;
   }
   break}
- case 'final':{qa=null;$('q').style.display='none';BOARD=d.board;if(SPEC){SPEC_STATE.mode='explore';drawBoard();toast('🏆 Kuis selesai! Lihat peringkat siswa di panel kendali.',false,5000);break}drawBoard();if(WAIT_MODE){drawBoard();break}phase='panel';
+ case 'final':{qa=null;$('q').style.display='none';BOARD=d.board;if(SPEC){SPEC_STATE.mode='explore';drawBoard();toast('Kuis selesai. Lihat peringkat siswa di panel kiri.',false,5000);break}drawBoard();if(WAIT_MODE){drawBoard();break}phase='panel';
   const L=d.board.slice().sort((a,b)=>b.score-a.score),md=['1.','2.','3.'];
   card(`<div class="card-head"><h2>Papan Peringkat</h2><span class="cb-badge amber">KUIS SELESAI</span></div><div class="fact" style="max-height:46vh;overflow:auto;display:block">${L.map((p,i)=>`<div style="display:flex;justify-content:space-between;padding:5px 0;${p.id===myId?'font-weight:700;color:var(--acc)':''}"><span>${md[i]||i+1+'.'} ${esc(p.name)}</span><b class="cb-num">${p.score}</b></div>`).join('')}</div><div class="row"><button id="ok">Lanjut Menjelajah</button></div>`);
   $('ok').onclick=()=>{close();phase='explore'};break}
@@ -312,9 +312,9 @@ function renderQ(){
  $('q').innerHTML=`<div class="q-head"><span class="q-num">PERTANYAAN ${qa.i+1}/${qa.n}${qLock?' · TERKIRIM':''}</span><span class="q-timer${urgent?' urgent':''}">⏱ ${left}s</span></div><div class="q-text">${qa.text}</div><div class="q-bar"><i style="width:${pct.toFixed(1)}%"></i></div>`;
 }
 window.mpAnswer=id=>{if(!qa||qa.over||qLock)return;send({t:'ans',i:qa.i,id});const o=IT.find(x=>x.id===id);if(o)toast(`Jawaban terkirim: <b>${o.name}</b>`,false,2000)};
-window.mpFound=id=>{send({t:'found',id});if(MP&&!SPEC&&typeof found==='number'&&found>=IT.length){setTimeout(()=>{if(MP&&!SPEC&&phase==='explore'){enterWaitSpectator('done');toast('🎉 Semua 13 organel ditemukan! Masuk Mode Spectator sambil menunggu teman lain atau guru.',false,4500)}},900)}};
+window.mpFound=id=>{send({t:'found',id});if(MP&&!SPEC&&typeof found==='number'&&found>=IT.length){setTimeout(()=>{if(MP&&!SPEC&&phase==='explore'){enterWaitSpectator('done');toast('Semua 13 organel ditemukan. Masuk Mode Spectator menunggu teman lain atau guru.',false,4500)}},900)}};
 window.mpSyncScore=prog=>{if(!MP||!prog||!prog.scores)return;send({t:'sync_score',z1:prog.scores.z1||0,z2:prog.scores.z2||0,z3:prog.scores.z3||0})};
-window.mpZoneDone=(zone,score)=>{if(!MP||SPEC)return;send({t:'zone_done',zone,score});enterWaitSpectator('done');toast(`✅ Zona ${zone} selesai! Masuk Mode Spectator menunggu teman lain atau guru.`,false,4200)};
+window.mpZoneDone=(zone,score)=>{if(!MP||SPEC)return;send({t:'zone_done',zone,score});enterWaitSpectator('done');toast(`Zona ${zone} selesai. Masuk Mode Spectator menunggu teman lain atau guru.`,false,4200)};
 window.mpSendExpr=(e,d=0)=>{if(MP)send(d>0?{t:'expr',e,d}:{t:'expr',e})};
 window.mpSendChar=charId=>{if(MP&&!SPEC&&charId)send({t:'char',charId})};
 window.mpTick=(dt,t)=>{if(!MP)return;

@@ -221,7 +221,7 @@
     _lastSec = RUN_SEC;
     _warnApplied = false;
     elBox.className = 'z3top';
-    elRd.textContent = `RONDE ${ri + 1}/${order.length} · FLOOR IS LAVA 🔥`;
+    elRd.textContent = `RONDE ${ri + 1}/${order.length} · FLOOR IS LAVA`;
     elPr.innerHTML = q.prompt;
     elTm.textContent = `⏱ ${RUN_SEC}s`;
     elBf.style.transform = 'scaleX(1)';
@@ -249,7 +249,7 @@
     const isSafe = standing && standing.id === q.id;
 
     elBox.className = 'z3top lava';
-    elTm.textContent = '🔥 LAVA!';
+    elTm.textContent = 'LAVA!';
     elBf.style.transform = 'scaleX(0)';
     embers.visible = true;
 
@@ -270,7 +270,7 @@
       score += POINTS_PER_SAFE;
       safeCount++;
       if (window.charCelebrate) window.charCelebrate();
-      toast(`✅ <b>SELAMAT!</b> Kamu berdiri di <b>${targetOrg.name}</b> (+${POINTS_PER_SAFE} poin).`, false, 3400);
+      toast(`<b>SELAMAT!</b> Kamu berdiri di <b>${targetOrg.name}</b> (+${POINTS_PER_SAFE} poin).`, false, 3400);
     } else {
       if (window.CB_SFX) window.CB_SFX.wrong();
       bounceT = 0.9;
@@ -281,7 +281,7 @@
         fact: q.fact,
       });
       toast(
-        `🔥 <b>KENA LAVA!</b> ${stoodTxt} Yang aman: <b>${targetOrg ? targetOrg.name : q.id}</b> — ${q.fact}`,
+        `<b>KENA LAVA!</b> ${stoodTxt} Yang aman: <b>${targetOrg ? targetOrg.name : q.id}</b>. ${q.fact}`,
         true,
         3600
       );
@@ -361,9 +361,9 @@
       ? `<button id="z3-go-req" style="margin-left:auto">Mulai Zona 1</button>`
       : `<button id="z3-go-req" style="margin-left:auto">Lanjut ke Zona 2</button>`;
     card(`
-      <div class="card-head"><h2>Zona 3 Terkunci</h2><span class="cb-badge danger">🔒 BELUM TERBUKA</span></div>
+      <div class="card-head"><h2>Zona 3 Terkunci</h2><span class="cb-badge danger">BELUM TERBUKA</span></div>
       <p>${reason}</p>
-      <div class="fact"><span>Selesaikan misi secara berurutan: <b>Zona 1 → Zona 2 → Zona 3</b> agar pemahaman organel dan jalur proteinmu lengkap.</span></div>
+      <div class="fact"><span>Selesaikan misi secara berurutan: <b>Zona 1 → Zona 2 → Zona 3</b>.</span></div>
       <div class="row">
         <a class="cb-nav-btn is-back" href="/" data-nav-label="Kembali ke Layar Utama…">${ICO_BK}<span>Layar Utama</span></a>
         ${nextAction}
