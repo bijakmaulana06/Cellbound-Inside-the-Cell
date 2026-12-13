@@ -51,6 +51,7 @@
             url: 'models/Cellcy_Rigged_Retopo_Draco.glb?v=2',
             chibi: false,
             anime: true,
+            ignoreClips: true,
             builtin: true
         },
         {
@@ -2043,7 +2044,7 @@
         P.updateMatrixWorld(true);
         // setupMmdExtras / setupFbxExtras dipanggil SETELAH tpl masuk ke P agar posisi awal Verlet (currTip/prevTip)
         // langsung berada di koordinat dunia pemain P (tidak lompat dari origin 0,0,0 pada frame pertama)
-        mmdExtra = isMmd ? setupMmdExtras(tpl, rig) : setupFbxExtras(tpl, rig, false, rawClips);
+        mmdExtra = isMmd ? setupMmdExtras(tpl, rig) : setupFbxExtras(tpl, rig, false, charDef.ignoreClips ? null : rawClips);
         activeChar = charDef;
         loadedChar = charDef;
         ready = true;
@@ -2721,7 +2722,7 @@
         const bones = rigInfo(root, srcRig), lean2 = new T.Group();
         const peerExtra = useChar && useChar.type === 'mmd'
             ? setupMmdExtras(root, bones)
-            : setupFbxExtras(root, bones, true, srcTpl.userData._gltfAnimations);
+            : setupFbxExtras(root, bones, true, (useChar && useChar.ignoreClips) ? null : srcTpl.userData._gltfAnimations);
         // Di mobile, matikan fisika sekunder (rambut/rok/dada) pada avatar pemain lain agar mode kelas tetap mulus
         if (IS_MOBILE && peerExtra) {
             peerExtra.physics = null;
