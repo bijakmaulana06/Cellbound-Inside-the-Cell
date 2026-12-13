@@ -1624,9 +1624,35 @@
       const ov = $('ov');
       ov.classList.remove('is-open', 'hangar');
       if (window.hideDevPortraitStage) window.hideDevPortraitStage();
+      if (typeof stopDevBgm === 'function') stopDevBgm();
       devCam = null;
       if (!MP || !MP.spec) P.visible = true;
     }
+    // Musik latar khusus saat membuka Profil Pengembang (mengikuti preferensi mute Main Menu)
+    const _devBgm = new Audio('audio/main-menu-bgm.mp3');
+    _devBgm.loop = true; _devBgm.volume = 0.38;
+    let _devBgmWant = false;
+    function startDevBgm() {
+      _devBgmWant = true;
+      let muted = false;
+      try { muted = localStorage.getItem('cellbound_home_bgm_muted') === '1'; } catch {}
+      if (muted || document.hidden) return;
+      const p = _devBgm.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    }
+    function stopDevBgm() {
+      _devBgmWant = false;
+      try { _devBgm.pause(); _devBgm.currentTime = 0; } catch {}
+    }
+    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => {
+      if (_devBgmWant && _devBgm.paused) startDevBgm();
+    }, { passive: true }));
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { try { _devBgm.pause(); } catch {} }
+      else if (_devBgmWant) startDevBgm();
+    });
+    addEventListener('pagehide', stopDevBgm);
+    addEventListener('beforeunload', stopDevBgm);
     function toast(t, bad, ms = 2800) { const e = $('toast'); e.innerHTML = t; e.className = bad ? 'bad' : ''; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', ms) }
     const ICO_BACK_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M9 12h10"/></svg>`;
     const ICO_DEV_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2"/><path d="M15 12h2"/><path d="M7 16h10"/></svg>`;
@@ -1634,6 +1660,7 @@
     window.openDevMenu = function openDevMenu(fromHud) {
       phase = 'dev';
       P.visible = false;
+      startDevBgm();
       if (location.pathname !== '/pengembang' && history.replaceState) {
         try { history.replaceState(null, '', '/pengembang'); } catch {}
       }
@@ -1666,6 +1693,7 @@
       }
     };
     window.openCharMenu = function openCharMenu(fromHud) {
+      stopDevBgm();
       if (window.hideDevPortraitStage) window.hideDevPortraitStage();
       devCam = null;
       if (!MP || !MP.spec) P.visible = true;
