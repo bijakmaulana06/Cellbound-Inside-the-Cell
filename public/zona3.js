@@ -74,7 +74,9 @@
       padding:12px 18px;text-align:center;box-shadow:var(--shadow-float,0 14px 36px rgba(4,6,24,.46));backdrop-filter:blur(16px)}
     .z3top.warn{border-color:var(--state-danger,#ff6b7a);background:rgba(72,18,40,.92)}
     .z3top.lava{border-color:#ff5a36;background:rgba(92,20,24,.94)}
-    .z3meta{display:flex;justify-content:space-between;align-items:center;font-family:var(--font-display,system-ui);font-size:12px;color:var(--accent-peach,#ffb37b);letter-spacing:.05em;font-weight:700;margin-bottom:4px;font-variant-numeric:tabular-nums}
+    .z3meta{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:var(--font-display,system-ui);font-size:12.5px;color:var(--accent-peach,#ffb37b);letter-spacing:.05em;font-weight:700;margin-bottom:6px;font-variant-numeric:tabular-nums}
+    #z3-tm{display:inline-flex;align-items:center;padding:3px 12px;border-radius:999px;background:rgba(255,179,123,.2);border:1.5px solid rgba(255,179,123,.65);font-size:21px;font-weight:800;line-height:1.1;color:#ffd59e;letter-spacing:.03em;box-shadow:0 0 14px rgba(255,160,96,.25)}
+    .z3top.warn #z3-tm,.z3top.lava #z3-tm{background:rgba(255,76,98,.32);border-color:#ff6b7a;color:#ffe6e8;box-shadow:0 0 20px rgba(255,76,98,.55)}
     .z3top.warn .z3meta,.z3top.lava .z3meta{color:var(--state-danger,#ff6b7a)}
     .z3prompt{font-size:15px;line-height:1.45;color:var(--ink-primary,#faf8ff)}
     .z3bar{height:7px;background:rgba(10,12,34,.65);border:1px solid rgba(255,255,255,.14);border-radius:99px;overflow:hidden;margin-top:9px}
@@ -88,8 +90,9 @@
     @media (max-width:640px){.z3top{top:calc(62px + env(safe-area-inset-top,0px));padding:10px 12px}.z3prompt{font-size:13.5px}}
     html.cb-mobile .z3nav{left:calc(10px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px));gap:6px}
     html.cb-mobile .z3nav .cb-nav-btn{min-height:32px;padding:4px 9px;font-size:11.5px}
-    html.cb-mobile .z3top{top:calc(8px + env(safe-area-inset-top,0px));width:min(380px,46vw);padding:7px 10px}
-    html.cb-mobile .z3meta{font-size:10.5px;margin-bottom:2px}
+    html.cb-mobile .z3top{top:calc(8px + env(safe-area-inset-top,0px));width:min(410px,54vw);padding:8px 11px}
+    html.cb-mobile .z3meta{font-size:10.5px;margin-bottom:3px}
+    html.cb-mobile #z3-tm{font-size:17px;padding:2px 9px}
     html.cb-mobile .z3prompt{font-size:12px;line-height:1.35}
     html.cb-mobile .z3bar{margin-top:6px;height:5px}
     html.cb-mobile .z3sc{right:calc(52px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));padding:5px 9px;font-size:10.5px}

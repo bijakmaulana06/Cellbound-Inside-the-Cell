@@ -34,7 +34,7 @@ function tick(){
    const b=i=>g.buttons[i]&&g.buttons[i].pressed;if(b(14))gx=-1;if(b(15))gx=1;if(b(12))gy=-1;if(b(13))gy=1;
    const a=!!b(0);if(a&&!prevA){const ab=document.getElementById('act');if(ab&&ab.classList.contains('is-visible'))ab.click()}prevA=a}
  }
- const play=!paused&&typeof phase!=='undefined'&&phase==='explore';
+ const play=!paused&&typeof phase!=='undefined'&&(phase==='explore'||(phase==='spectate'&&typeof window.mpIsFreeSpec==='function'&&window.mpIsFreeSpec()));
  J.x=play?(vx||gx):0;J.y=play?(vy||gy):0;
  const show=en&&play;
  if(show!==_lastShow){_lastShow=show;base.style.display=show?'block':'none';document.body.classList.toggle('joyon',show)}

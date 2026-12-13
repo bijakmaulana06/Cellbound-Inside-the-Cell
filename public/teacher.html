@@ -274,15 +274,18 @@
         <div class="session-meta">
           <div class="url-row">Siswa membuka: <b id="url">Menyiapkan tautan…</b></div>
           <div class="controls">
-            <button type="button" class="cb-btn" id="go-z1">Zona 1</button>
-            <button type="button" class="cb-btn" id="go-z2">Zona 2</button>
-            <button type="button" class="cb-btn" id="go-z3">Zona 3</button>
-            <button type="button" class="cb-btn cb-btn-amber" id="force-go" style="display:none">Lanjut Sekarang</button>
-            <button type="button" class="cb-btn cb-btn-amber" id="start">
+            <button type="button" class="cb-btn" id="start-game">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z"/></svg>
-              <span>Kuis Balapan</span>
+              <span>Mulai Game</span>
             </button>
-            <button type="button" class="cb-btn cb-btn-ghost" id="stop">Hentikan Kuis</button>
+            <button type="button" class="cb-btn cb-btn-ghost" id="go-z1">Zona 1</button>
+            <button type="button" class="cb-btn cb-btn-ghost" id="go-z2">Zona 2</button>
+            <button type="button" class="cb-btn cb-btn-ghost" id="go-z3">Zona 3</button>
+            <button type="button" class="cb-btn cb-btn-amber" id="force-go" style="display:none">Lanjut Sekarang</button>
+            <button type="button" class="cb-btn cb-btn-ghost" id="start" title="Opsional: Kuis cepat tebak organel di Zona 1">
+              <span>Kuis Cepat</span>
+            </button>
+            <button type="button" class="cb-btn cb-btn-ghost" id="stop" style="display:none">Hentikan Kuis</button>
             <button type="button" class="cb-btn cb-btn-ghost" id="reset">Reset Skor</button>
             <button type="button" class="cb-btn cb-btn-ghost" id="copy">Salin Tautan</button>
             <a id="spec" class="cb-btn cb-btn-ghost" href="/spectator" target="_blank" rel="noopener">
@@ -333,7 +336,7 @@
               </tr>
             </thead>
             <tbody id="ls">
-              <tr><td colspan="2" class="empty-row">Belum ada data kuis. Tekan <b>Mulai Kuis Balapan</b> saat siswa sudah siap.</td></tr>
+              <tr><td colspan="2" class="empty-row">Belum ada data kuis. Tekan <b>Kuis Cepat</b> (opsional) jika ingin menjalankan kuis tebak organel.</td></tr>
             </tbody>
           </table>
         </div>
@@ -387,37 +390,41 @@
           ls();
           $('cur').style.display = 'flex';
           $('cur').innerHTML = d.mode === 'explore'
-            ? '<div><b>Sesi Eksplorasi Aktif.</b> Siswa sedang menjelajahi 13 organel. Siswa yang selesai lebih dulu otomatis masuk Mode Spectator.</div>'
-            : '<div><b>Ruang Tunggu Aktif.</b> Siswa yang bergabung masuk Mode Spectator sampai kamu menekan <b>Mulai Sesi Eksplorasi</b> atau <b>Mulai Kuis Balapan</b>.</div>';
+            ? '<div><b>Game Sedang Berjalan (Zona 1).</b> Siswa sedang menjelajahi 13 organel. Siswa yang selesai lebih dulu otomatis masuk Mode Spectator.</div>'
+            : '<div><b>Ruang Tunggu Spectator Aktif.</b> Siswa yang masuk kode kelas berada di Mode Spectator (bebas jalan-jalan &amp; beri reaksi) sampai kamu menekan <b>Mulai Game</b>.</div>';
         } else if (d.t === 'zone_wait') {
           $('cur').style.display = 'flex';
-          $('cur').innerHTML = `<div><b>Menunggu Siswa di Zona ${d.zone} (${d.readyCount}/${d.total} siap).</b> Semua siswa ditahan di Ruang Tunggu sampai semuanya siap, atau tekan <b>Lanjut Sekarang</b>.</div>`;
+          $('cur').innerHTML = `<div><b>Menunggu Siswa di Zona ${d.zone} (${d.readyCount}/${d.total} siap).</b> Semua siswa ditahan di Mode Spectator sampai semuanya siap, atau tekan <b>Lanjut Sekarang</b>.</div>`;
           if ($('force-go')) $('force-go').style.display = 'inline-flex';
         } else if (d.t === 'zone_go') {
           $('cur').style.display = 'flex';
-          $('cur').innerHTML = `<div><b>🚀 Zona ${d.zone} Dimulai Serentak!</b> Siswa yang selesai lebih dulu otomatis masuk Mode Spectator menunggu teman lain.</div>`;
+          $('cur').innerHTML = `<div><b>🚀 Game Dimulai · Zona ${d.zone} Aktif!</b> Siswa yang selesai lebih dulu otomatis masuk Mode Spectator menunggu teman lain.</div>`;
           if ($('force-go')) $('force-go').style.display = 'none';
+          if ($('stop')) $('stop').style.display = 'none';
         } else if (d.t === 'mode') {
           $('cur').style.display = 'flex';
           if (d.mode === 'explore') {
-            $('cur').innerHTML = '<div><b>Sesi Eksplorasi Dimulai!</b> Siswa sedang menjelajah. Siswa yang selesai otomatis masuk Mode Spectator menunggu teman lain.</div>';
+            $('cur').innerHTML = '<div><b>Game Dimulai!</b> Siswa sedang menjelajahi 13 organel. Siswa yang selesai otomatis masuk Mode Spectator menunggu teman lain.</div>';
+            if ($('stop')) $('stop').style.display = 'none';
           }
         } else if (d.t === 'all_done') {
           $('cur').style.display = 'flex';
-          $('cur').innerHTML = `<div><b>🎉 Semua Siswa Selesai${d.zone ? ' di Zona ' + d.zone : ''} (${d.doneCount}/${d.total})!</b> Pilih zona berikutnya atau tekan <b>Kuis Balapan</b>.</div>`;
+          $('cur').innerHTML = `<div><b>🎉 Semua Siswa Selesai${d.zone ? ' di Zona ' + d.zone : ''} (${d.doneCount}/${d.total})!</b> Pilih <b>Zona 2</b> / <b>Zona 3</b> di atas untuk melanjutkan.</div>`;
         } else if (d.t === 'board') {
           board(d.board);
         } else if (d.t === 'err') {
           alert(d.m);
         } else if (d.t === 'q') {
           $('cur').style.display = 'flex';
+          if ($('stop')) $('stop').style.display = 'inline-flex';
           $('cur').innerHTML = `<div><b>Soal ${d.i + 1}/${d.n}</b> (Jawaban: ${NM[d.a] || d.a})<br>${strip(d.text)}</div>`;
         } else if (d.t === 'qres') {
           stats.push(d.stat);
           ls();
           board(d.board);
         } else if (d.t === 'final') {
-          $('cur').innerHTML = '<div><b>Kuis selesai.</b> Lihat peringkat akhir siswa pada tabel di bawah.</div>';
+          if ($('stop')) $('stop').style.display = 'none';
+          $('cur').innerHTML = '<div><b>Kuis cepat selesai.</b> Lihat peringkat akhir siswa pada tabel di bawah.</div>';
           board(d.board);
           if (d.stats) { stats = d.stats; ls(); }
         }
@@ -442,7 +449,7 @@
 
     function ls() {
       if (!stats.length) {
-        $('ls').innerHTML = '<tr><td colspan="2" class="empty-row">Belum ada data kuis. Tekan <b>Mulai Kuis Balapan</b> saat siswa sudah siap.</td></tr>';
+        $('ls').innerHTML = '<tr><td colspan="2" class="empty-row">Belum ada data kuis. Tekan <b>Kuis Cepat</b> (opsional) jika ingin menjalankan kuis tebak organel.</td></tr>';
         return;
       }
       $('ls').innerHTML = stats
@@ -453,6 +460,7 @@
     }
 
     const snd = (t, extra = {}) => ws && ws.readyState === 1 && ws.send(JSON.stringify({ t, ...extra }));
+    $('start-game').onclick = () => snd('start_explore');
     $('go-z1').onclick = () => snd('set_zone', { zone: 1 });
     $('go-z2').onclick = () => snd('set_zone', { zone: 2 });
     $('go-z3').onclick = () => snd('set_zone', { zone: 3 });

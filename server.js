@@ -659,6 +659,7 @@ wss.on('connection', (ws) => {
 
       case 'start_explore': {
         if (ws.role !== 'host') return;
+        if (r.timer) { clearTimeout(r.timer); r.timer = null; }
         r.targetZone = 1;
         r.zoneReady = true;
         r.mode = 'explore';

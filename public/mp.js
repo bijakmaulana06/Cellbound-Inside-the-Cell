@@ -53,26 +53,26 @@ const ZN_LABEL={1:'Zona 1 · The Explorer',2:'Zona 2 · The Protein Factory',3:'
 function drawWaitUI(L){
  if(!WAIT_MODE||!MP||SPEC){waitBanner.style.display='none';if(!SPEC)spBar.style.display='none';return}
  const doneCnt=L.filter(x=>x.done||x.found>=IT.length).length;
- let badge='RUANG TUNGGU KELAS',title=`Menunggu guru memulai sesi (${L.length} siswa bergabung)`,sub='Kamu sedang dalam Mode Spectator 3D. Gunakan tombol bawah untuk melihat teman sekelas.',actionHtml='';
+ let badge='SPECTATOR · MENUNGGU GURU',title=`Menunggu guru menekan Mulai Game (${L.length} siswa bergabung)`,sub='Kamu bebas berjalan-jalan & memberi reaksi (emote 1–4 / ekspresi) sambil menunggu sesi dimulai.',actionHtml='';
  if(WAIT_MODE==='zone_wait'){
   const zn=WAIT_ZONE.zone||1,zLbl=ZN_LABEL[zn]||('Zona '+zn);
   badge=`MENUNGGU ZONA ${zn} · ${WAIT_ZONE.readyCount}/${WAIT_ZONE.total||L.length} SIAP`;
   if(WAIT_ZONE.iAmReady){
-   title=`Kamu sudah di ${zLbl}!`;
-   sub=`Menunggu seluruh siswa masuk ke Zona ${zn} (${WAIT_ZONE.readyCount}/${WAIT_ZONE.total||L.length}) atau guru melanjutkan…`;
+   title=`Kamu sudah siap di ${zLbl}!`;
+   sub=`Menunggu seluruh siswa masuk (${WAIT_ZONE.readyCount}/${WAIT_ZONE.total||L.length}) atau guru melanjutkan. Bebas jalan-jalan & beri reaksi.`;
   }else{
    title=`Guru meminta semua siswa masuk ke ${zLbl}`;
-   sub='Tekan tombol di bawah untuk bergabung ke zona yang diminta.';
+   sub='Tekan tombol di bawah untuk bersiap masuk ke zona yang diminta.';
    actionHtml=`<div style="margin-top:8px"><button type="button" class="cb-btn cb-btn-sm" id="mp-ready-zone">Siap Masuk Zona ${zn}</button></div>`;
   }
  }else if(WAIT_MODE==='done'){
   badge='MISI SELESAI · MODE SPECTATOR';
   title=doneCnt>=L.length&&L.length>0?'Semua siswa telah selesai!':'Menunggu teman lain selesai atau guru melanjutkan…';
-  sub=`Progres kelas: ${doneCnt}/${L.length} siswa selesai. Sambil menunggu, kamu bisa memantau teman di bawah.`;
+  sub=`Progres kelas: ${doneCnt}/${L.length} siswa selesai. Kamu bebas jalan-jalan, beri reaksi, atau pantau teman di bawah.`;
  }else if(WAIT_MODE==='quiz_wait'){
   badge='KUIS SEDANG BERLANGSUNG · SPECTATOR';
   title='Menunggu pertanyaan berikutnya atau instruksi guru…';
-  sub='Kamu akan otomatis ikut menjawab saat pertanyaan berikutnya dimulai.';
+  sub='Kamu di Mode Spectator (bebas jalan-jalan & beri reaksi) sampai pertanyaan berikutnya dimulai.';
  }
  waitBanner.style.display='block';
  waitBanner.innerHTML=`<div class="mw-badge"><i></i><span>${badge} · ${esc(MP.code)}</span></div><div class="mw-title">${title}</div><div class="mw-sub">${sub}</div>${actionHtml}`;
@@ -81,10 +81,11 @@ function drawWaitUI(L){
  if(followId!==null&&!peers.has(followId))followId=null;
  const cur=followId!==null?L.find(x=>x.id===followId):null;
  spBar.style.display='flex';
- spBar.innerHTML=`<button type="button" class="cb-nav-btn cb-nav-sm" id="sp-prev">◀ Teman</button><span style="white-space:nowrap">${cur?`Memantau <b style="color:${esc(cur.color)}">${esc(cur.name)}</b> · ${cur.found}/${IT.length} · ${cur.score} pts`:'<b>Panorama Sel</b> (Mode Spectator)'}</span><button type="button" class="cb-nav-btn cb-nav-sm" id="sp-next">Teman ▶</button>${cur?'<button type="button" class="cb-nav-btn cb-nav-sm cb-nav-amber" id="sp-all">Panorama</button>':''}`;
+ spBar.innerHTML=`<button type="button" class="cb-nav-btn cb-nav-sm" id="sp-prev">◀ Teman</button><span style="white-space:nowrap">${cur?`Memantau <b style="color:${esc(cur.color)}">${esc(cur.name)}</b> · ${cur.found}/${IT.length} · ${cur.score} pts`:'<b>Bebas Berjalan</b> · Mode Spectator'}</span><button type="button" class="cb-nav-btn cb-nav-sm" id="sp-next">Teman ▶</button>${cur?'<button type="button" class="cb-nav-btn cb-nav-sm cb-nav-amber" id="sp-all">Karakterku</button>':''}`;
  $('sp-prev').onclick=()=>cycleFollow(-1);$('sp-next').onclick=()=>cycleFollow(1);
  if($('sp-all'))$('sp-all').onclick=()=>setFollow(null);
 }
+window.mpIsFreeSpec=()=>!SPEC&&!!WAIT_MODE&&followId===null;
 function enterWaitSpectator(mode){
  WAIT_MODE=mode;
  target=null;
@@ -158,10 +159,14 @@ function onMsg(d){switch(d.t){
   me=me||mkLabel(myName+' (kamu)',myCol);close();bd.style.display='block';eb.style.display='flex';
   if(d.mode==='lobby'){
    enterWaitSpectator('lobby');
-   toast('Kamu masuk Ruang Tunggu kelas '+d.code+'. Menunggu guru memulai sesi…',false,4200);
+   toast('Kamu masuk Mode Spectator kelas '+d.code+'. Bebas jalan-jalan & beri reaksi sambil menunggu guru memulai game!',false,4500);
   }else if(d.mode==='quiz'){
    enterWaitSpectator('quiz_wait');
    toast('Kuis sedang berlangsung. Kamu di Mode Spectator sampai pertanyaan berikutnya!',false,4200);
+  }else if(d.mode==='zone_wait'){
+   WAIT_ZONE={zone:d.targetZone||1,readyCount:0,total:BOARD.length,iAmReady:false};
+   enterWaitSpectator('zone_wait');
+   toast('Menunggu semua siswa siap di Zona '+(d.targetZone||1)+'.',false,4000);
   }else{
    exitWaitSpectator('explore');drawBoard();
    toast('Kamu masuk kelas '+d.code+'. Jelajahi sel bersama teman! Tombol 1-4 untuk emote.',false,4000);
@@ -207,18 +212,37 @@ function onMsg(d){switch(d.t){
   break;
  case 'q':if(SPEC){qa={...d,t0:performance.now()};$('q').style.display='block';renderQ();break}close();exitWaitSpectator('challenge');qa={...d,t0:performance.now()};qLock=false;lastSec=-1;$('q').style.display='block';renderQ();$('toast').style.display='none';break;
  case 'ack':qLock=true;renderQ();break;
- case 'qres':{qa&&(qa.over=true);qLock=true;const o=IT.find(x=>x.id===d.correct),g=d.gain[myId];BOARD=d.board;drawBoard();
+ case 'qres':{
+  const hadQ=!!qa;
+  if(qa)qa.over=true;
+  qLock=true;
+  const o=IT.find(x=>x.id===d.correct),g=d.gain?d.gain[myId]:undefined;
+  BOARD=d.board;drawBoard();
   if(o)burst(o.pos,o.rr);
-  if(SPEC){toast(`✅ Jawaban benar: <b>${o?o.name:''}</b>`,false,3500)}
-  else{toast(g>0?`✅ Benar! +${g} poin. Jawabannya: <b>${o.name}</b>`:`❌ ${g===0?'Salah':'Tidak menjawab'}. Jawaban yang benar: <b>${o?o.name:''}</b>`,!(g>0),3800)}
-  $('q').innerHTML=`<small>PERTANYAAN ${d.i+1}/${qa.n} · SELESAI</small>${qa.text}`;break}
- case 'final':{qa=null;$('q').style.display='none';BOARD=d.board;drawBoard();if(SPEC){toast('🏆 Kuis selesai! Lihat peringkat siswa di panel spectator.',false,5000);break}phase='panel';
+  if(SPEC){
+   toast(`✅ Jawaban benar: <b>${o?o.name:''}</b>`,false,3500);
+  }else if(!WAIT_MODE&&hadQ){
+   toast(g>0?`✅ Benar! +${g} poin. Jawabannya: <b>${o?o.name:''}</b>`:`❌ ${g===0?'Salah':'Tidak menjawab'}. Jawaban yang benar: <b>${o?o.name:''}</b>`,!(g>0),3800);
+  }
+  if(qa){
+   const tot=qa.n||d.n||'?';
+   $('q').innerHTML=`<div class="q-head"><span class="q-num">PERTANYAAN ${(d.i|0)+1}/${tot}</span><span class="q-timer done">SELESAI</span></div><div class="q-text">${qa.text||''}</div>`;
+  }
+  break}
+ case 'final':{qa=null;$('q').style.display='none';BOARD=d.board;drawBoard();if(SPEC){toast('🏆 Kuis selesai! Lihat peringkat siswa di panel spectator.',false,5000);break}if(WAIT_MODE){drawBoard();break}phase='panel';
   const L=d.board.slice().sort((a,b)=>b.score-a.score),md=['1.','2.','3.'];
   card(`<div class="card-head"><h2>Papan Peringkat</h2><span class="cb-badge amber">KUIS SELESAI</span></div><div class="fact" style="max-height:46vh;overflow:auto;display:block">${L.map((p,i)=>`<div style="display:flex;justify-content:space-between;padding:5px 0;${p.id===myId?'font-weight:700;color:var(--acc)':''}"><span>${md[i]||i+1+'.'} ${esc(p.name)}</span><b class="cb-num">${p.score}</b></div>`).join('')}</div><div class="row"><button id="ok">Lanjut Menjelajah</button></div>`);
   $('ok').onclick=()=>{close();phase='explore'};break}
 }}
-function renderQ(){if(!qa)return;const left=Math.max(0,Math.ceil(qa.dur-(performance.now()-qa.t0)/1000));
- $('q').innerHTML=`<small>PERTANYAAN ${qa.i+1}/${qa.n} · ⏱ ${left}s${qLock?' · jawaban terkirim, menunggu...':''}</small>${qa.text}`}
+function renderQ(){
+ if(!qa)return;
+ const elapsed=(performance.now()-qa.t0)/1000;
+ const dur=Math.max(1,qa.dur||15);
+ const left=Math.max(0,Math.ceil(dur-elapsed));
+ const pct=Math.max(0,Math.min(100,((dur-elapsed)/dur)*100));
+ const urgent=left<=5;
+ $('q').innerHTML=`<div class="q-head"><span class="q-num">PERTANYAAN ${qa.i+1}/${qa.n}${qLock?' · TERKIRIM':''}</span><span class="q-timer${urgent?' urgent':''}">⏱ ${left}s</span></div><div class="q-text">${qa.text}</div><div class="q-bar"><i style="width:${pct.toFixed(1)}%"></i></div>`;
+}
 window.mpAnswer=id=>{if(!qa||qa.over||qLock)return;send({t:'ans',i:qa.i,id})};
 window.mpFound=id=>{send({t:'found',id});if(MP&&!SPEC&&typeof found==='number'&&found>=IT.length){setTimeout(()=>{if(MP&&!SPEC&&phase==='explore'){enterWaitSpectator('done');toast('🎉 Semua 13 organel ditemukan! Masuk Mode Spectator sambil menunggu teman lain atau guru.',false,4500)}},900)}};
 window.mpSyncScore=prog=>{if(!MP||!prog||!prog.scores)return;send({t:'sync_score',z1:prog.scores.z1||0,z2:prog.scores.z2||0,z3:prog.scores.z3||0})};
@@ -233,7 +257,7 @@ window.mpTick=(dt,t)=>{if(!MP)return;
  if(me&&!SPEC){tmp.set(P.position.x,P.position.y+(window.CHAR_HEAD||1.5),P.position.z).project(C);me.style.display=tmp.z<1?'block':'none';me.style.transform=`translate(${(tmp.x*.5+.5)*innerWidth}px,${(-tmp.y*.5+.5)*innerHeight}px) translate(-50%,-50%)`}
  if(!SPEC){sendT+=dt;if(sendT>.1){sendT=0;const x=+P.position.x.toFixed(2),z=+P.position.z.toFixed(2);if(x!==lx||z!==lz){lx=x;lz=z;send({t:'pos',x,z})}}}
  if(qa&&!qa.over){const s=Math.ceil(qa.dur-(performance.now()-qa.t0)/1000);if(s!==lastSec){lastSec=s;renderQ()}}}
-window.mpSpecCam=(dt,t,cp2,lookAt,camCtl)=>{if(!SPEC&&!WAIT_MODE)return false;
+window.mpSpecCam=(dt,t,cp2,lookAt,camCtl)=>{if(!SPEC&&(!WAIT_MODE||followId===null))return false;
  const fp=followId!==null?peers.get(followId):null;
  if(fp){
   const activePitch=Math.max(.18,Math.min(1.25,camCtl.pitch));

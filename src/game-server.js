@@ -541,6 +541,7 @@ export class GameServer {
 
       case 'start_explore': {
         if (session.role !== 'host' || !room) return;
+        if (room.timer) { clearTimeout(room.timer); room.timer = null; }
         room.targetZone = 1;
         room.zoneReady = true;
         room.mode = 'explore';
