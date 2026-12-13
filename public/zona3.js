@@ -97,6 +97,8 @@
     html.cb-mobile .z3bar{margin-top:6px;height:5px}
     html.cb-mobile .z3sc{right:calc(52px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));padding:5px 9px;font-size:10.5px}
     html.cb-mobile .z3sc b{font-size:15px}
+    body.z3-active #mp-board{top:calc(114px + env(safe-area-inset-top,0px)) !important;right:14px !important}
+    html.cb-mobile body.z3-active #mp-board{top:calc(82px + env(safe-area-inset-top,0px)) !important;right:calc(10px + env(safe-area-inset-right,0px)) !important}
   `;
   document.head.appendChild(st);
 
@@ -293,6 +295,7 @@
     state = 'done';
     active = false;
     restoreWorldVisuals();
+    document.body.classList.remove('z3-active');
     ui.style.display = 'none';
     phase = 'panel';
 
@@ -348,6 +351,7 @@
     $('hud').style.display = 'none';
     $('act').classList.remove('is-visible');
     $('q').style.display = 'none';
+    document.body.classList.add('z3-active');
     ui.style.display = 'block';
     embers.visible = true;
     nextRound();
@@ -396,6 +400,7 @@
     active = false;
     state = 'idle';
     restoreWorldVisuals();
+    document.body.classList.remove('z3-active');
     ui.style.display = 'none';
     $('hud').style.display = '';
     const actBtn = $('act');
