@@ -442,7 +442,7 @@
         <td class="cb-num">${i + 1}</td>
         <td style="font-weight:700;color:${esc(p.color)}">${esc(p.name)}</td>
         <td><div class="bar-wrap"><div class="bar"><i style="width:${(p.found / 13) * 100}%"></i></div><span class="cb-num" style="font-size:12.5px;color:var(--ink-secondary)">${p.found}/13</span></div></td>
-        <td class="cb-num"><b>${p.score}</b><div style="font-size:11px;color:var(--ink-muted);margin-top:2px">Z1:${p.z1 || 0} · Z2:${p.z2 || 0} · Z3:${p.z3 || 0} · K:${p.quiz || 0}</div></td>
+        <td class="cb-num"><b>${p.score}</b><div style="font-size:11px;color:var(--ink-muted);margin-top:2px">Z1:${p.z1 || 0} · Z2:${p.z2 || 0} · Z3:${p.z3 || 0} · KA:${p.qf || 0}${p.quiz ? ' · KC:' + p.quiz : ''}</div></td>
         <td><a class="cb-btn cb-btn-ghost cb-btn-sm" href="/spectator?kode=${encodeURIComponent(code)}&follow=${p.id}" target="_blank" rel="noopener">Ikuti 3D</a></td>
       </tr>`).join('');
     }

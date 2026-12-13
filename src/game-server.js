@@ -105,9 +105,9 @@ export class GameServer {
   }
 
   recalcTotalScore(p) {
-    const zs = p.zoneScores || { z1: 0, z2: 0, z3: 0 };
+    const zs = p.zoneScores || { z1: 0, z2: 0, z3: 0, qf: 0 };
     const z3Best = Math.max(zs.z3 || 0, p.z3Score || 0);
-    p.score = (zs.z1 || 0) + (zs.z2 || 0) + z3Best + (p.quizScore || 0);
+    p.score = (zs.z1 || 0) + (zs.z2 || 0) + z3Best + (zs.qf || 0) + (p.quizScore || 0);
     return p.score;
   }
 
@@ -134,6 +134,7 @@ export class GameServer {
         z1: zs.z1 || 0,
         z2: zs.z2 || 0,
         z3: z3Best,
+        qf: zs.qf || 0,
         quiz: p.quizScore || 0,
       };
     });
@@ -649,19 +650,20 @@ export class GameServer {
       case 'zone_done': {
         if (!player || !room) return;
         const z = Number(msg.zone) | 0;
-        if (z < 1 || z > 3) return;
-        player.doneZone = z;
+        if (z < 1 || z > 4) return;
+        player.doneZone = z === 4 ? 3 : z;
         player.done = true;
         const cleanSc = Math.max(0, Math.min(100, Math.round(Number(msg.score) || 0)));
-        if (!player.zoneScores) player.zoneScores = { z1: 0, z2: 0, z3: 0 };
-        if (z === 1) player.zoneScores.z1 = Math.max(player.zoneScores.z1, cleanSc);
-        if (z === 2) player.zoneScores.z2 = Math.max(player.zoneScores.z2, cleanSc);
-        if (z === 3) player.zoneScores.z3 = Math.max(player.zoneScores.z3, cleanSc);
+        if (!player.zoneScores) player.zoneScores = { z1: 0, z2: 0, z3: 0, qf: 0 };
+        if (z === 1) player.zoneScores.z1 = Math.max(player.zoneScores.z1 || 0, cleanSc);
+        if (z === 2) player.zoneScores.z2 = Math.max(player.zoneScores.z2 || 0, cleanSc);
+        if (z === 3) player.zoneScores.z3 = Math.max(player.zoneScores.z3 || 0, cleanSc);
+        if (z === 4) player.zoneScores.qf = Math.max(player.zoneScores.qf || 0, cleanSc);
         this.recalcTotalScore(player);
         this.syncBoard(room);
         const st = this.getZoneStatus(room);
         if (st.total > 0 && st.doneCount >= st.total) {
-          const payload = { t: 'all_done', zone: z, doneCount: st.doneCount, total: st.total };
+          const payload = { t: 'all_done', zone: z === 4 ? 3 : z, doneCount: st.doneCount, total: st.total };
           this.broadcastToPlayers(room, payload);
           this.sendToHost(room, payload);
         }
@@ -705,10 +707,11 @@ export class GameServer {
       case 'sync_score': {
         if (!player || !room) return;
         const clamp100 = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
-        if (!player.zoneScores) player.zoneScores = { z1: 0, z2: 0, z3: 0 };
-        player.zoneScores.z1 = Math.max(player.zoneScores.z1, clamp100(msg.z1));
-        player.zoneScores.z2 = Math.max(player.zoneScores.z2, clamp100(msg.z2));
-        player.zoneScores.z3 = Math.max(player.zoneScores.z3, clamp100(msg.z3));
+        if (!player.zoneScores) player.zoneScores = { z1: 0, z2: 0, z3: 0, qf: 0 };
+        if (msg.z1 != null) player.zoneScores.z1 = Math.max(player.zoneScores.z1 || 0, clamp100(msg.z1));
+        if (msg.z2 != null) player.zoneScores.z2 = Math.max(player.zoneScores.z2 || 0, clamp100(msg.z2));
+        if (msg.z3 != null) player.zoneScores.z3 = Math.max(player.zoneScores.z3 || 0, clamp100(msg.z3));
+        if (msg.qf != null) player.zoneScores.qf = Math.max(player.zoneScores.qf || 0, clamp100(msg.qf));
         this.recalcTotalScore(player);
         this.syncBoard(room);
         break;

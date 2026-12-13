@@ -249,6 +249,7 @@ function onMsg(d){switch(d.t){
   WAIT_ZONE={zone:d.zone,readyCount:d.readyCount||0,total:d.total||BOARD.length,iAmReady:sameZ};
   if(window.z2isActive&&window.z2isActive()&&window.exitZone2Silent)window.exitZone2Silent();
   if(window.z3isActive&&window.z3isActive()&&window.exitZone3Silent)window.exitZone3Silent();
+  if(window.closeFinalQuiz)window.closeFinalQuiz();
   close();
   enterWaitSpectator('zone_wait');
   break;
@@ -316,8 +317,9 @@ function renderQ(){
 }
 window.mpAnswer=id=>{if(!qa||qa.over||qLock)return;send({t:'ans',i:qa.i,id});const o=IT.find(x=>x.id===id);if(o)toast(`Jawaban terkirim: <b>${o.name}</b>`,false,2000)};
 window.mpFound=id=>{send({t:'found',id});if(MP&&!SPEC&&typeof found==='number'&&found>=IT.length){setTimeout(()=>{if(MP&&!SPEC&&phase==='explore'){enterWaitSpectator('done');toast('Semua 13 organel ditemukan. Masuk Mode Spectator menunggu teman lain atau guru.',false,4500)}},900)}};
-window.mpSyncScore=prog=>{if(!MP||!prog||!prog.scores)return;send({t:'sync_score',z1:prog.scores.z1||0,z2:prog.scores.z2||0,z3:prog.scores.z3||0})};
-window.mpZoneDone=(zone,score)=>{if(!MP||SPEC)return;send({t:'zone_done',zone,score});enterWaitSpectator('done');toast(`Zona ${zone} selesai. Masuk Mode Spectator menunggu teman lain atau guru.`,false,4200)};
+window.mpSyncScore=prog=>{if(!MP||!prog||!prog.scores)return;send({t:'sync_score',z1:prog.scores.z1||0,z2:prog.scores.z2||0,z3:prog.scores.z3||0,qf:prog.scores.qf||0})};
+window.mpReportZoneScore=(zone,score)=>{if(!MP||SPEC)return;const k=zone===4?'qf':('z'+zone);send({t:'sync_score',[k]:score})};
+window.mpZoneDone=(zone,score)=>{if(!MP||SPEC)return;send({t:'zone_done',zone,score});enterWaitSpectator('done');toast(zone===4?`Kuis Akhir selesai (${score}/100). Masuk Mode Spectator menunggu teman lain atau guru.`:`Zona ${zone} selesai. Masuk Mode Spectator menunggu teman lain atau guru.`,false,4200)};
 window.mpSendExpr=(e,d=0)=>{if(MP)send(d>0?{t:'expr',e,d}:{t:'expr',e})};
 window.mpSendChar=charId=>{if(MP&&!SPEC&&charId)send({t:'char',charId})};
 window.mpTick=(dt,t)=>{if(!MP)return;

@@ -306,9 +306,9 @@ function sendToHost(room, obj) {
 }
 
 function recalcTotalScore(p) {
-  const zs = p.zoneScores || { z1: 0, z2: 0, z3: 0 };
+  const zs = p.zoneScores || { z1: 0, z2: 0, z3: 0, qf: 0 };
   const z3Best = Math.max(zs.z3 || 0, p.z3Score || 0);
-  p.score = (zs.z1 || 0) + (zs.z2 || 0) + z3Best + (p.quizScore || 0);
+  p.score = (zs.z1 || 0) + (zs.z2 || 0) + z3Best + (zs.qf || 0) + (p.quizScore || 0);
   return p.score;
 }
 
@@ -335,6 +335,7 @@ function getBoard(room) {
       z1: zs.z1 || 0,
       z2: zs.z2 || 0,
       z3: z3Best,
+      qf: zs.qf || 0,
       quiz: p.quizScore || 0,
     };
   });
@@ -767,19 +768,20 @@ wss.on('connection', (ws) => {
       case 'zone_done': {
         if (!p) return;
         const z = Number(msg.zone) | 0;
-        if (z < 1 || z > 3) return;
-        p.doneZone = z;
+        if (z < 1 || z > 4) return;
+        p.doneZone = z === 4 ? 3 : z;
         p.done = true;
         const cleanSc = Math.max(0, Math.min(100, Math.round(Number(msg.score) || 0)));
-        if (!p.zoneScores) p.zoneScores = { z1: 0, z2: 0, z3: 0 };
-        if (z === 1) p.zoneScores.z1 = Math.max(p.zoneScores.z1, cleanSc);
-        if (z === 2) p.zoneScores.z2 = Math.max(p.zoneScores.z2, cleanSc);
-        if (z === 3) p.zoneScores.z3 = Math.max(p.zoneScores.z3, cleanSc);
+        if (!p.zoneScores) p.zoneScores = { z1: 0, z2: 0, z3: 0, qf: 0 };
+        if (z === 1) p.zoneScores.z1 = Math.max(p.zoneScores.z1 || 0, cleanSc);
+        if (z === 2) p.zoneScores.z2 = Math.max(p.zoneScores.z2 || 0, cleanSc);
+        if (z === 3) p.zoneScores.z3 = Math.max(p.zoneScores.z3 || 0, cleanSc);
+        if (z === 4) p.zoneScores.qf = Math.max(p.zoneScores.qf || 0, cleanSc);
         recalcTotalScore(p);
         syncRoom(r);
         const st = getZoneStatus(r);
         if (st.total > 0 && st.doneCount >= st.total) {
-          const payload = { t: 'all_done', zone: z, doneCount: st.doneCount, total: st.total };
+          const payload = { t: 'all_done', zone: z === 4 ? 3 : z, doneCount: st.doneCount, total: st.total };
           broadcastToPlayers(r, payload);
           sendToHost(r, payload);
         }
@@ -789,10 +791,11 @@ wss.on('connection', (ws) => {
       case 'sync_score': {
         if (!p) return;
         const clamp100 = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
-        if (!p.zoneScores) p.zoneScores = { z1: 0, z2: 0, z3: 0 };
-        p.zoneScores.z1 = Math.max(p.zoneScores.z1, clamp100(msg.z1));
-        p.zoneScores.z2 = Math.max(p.zoneScores.z2, clamp100(msg.z2));
-        p.zoneScores.z3 = Math.max(p.zoneScores.z3, clamp100(msg.z3));
+        if (!p.zoneScores) p.zoneScores = { z1: 0, z2: 0, z3: 0, qf: 0 };
+        if (msg.z1 != null) p.zoneScores.z1 = Math.max(p.zoneScores.z1 || 0, clamp100(msg.z1));
+        if (msg.z2 != null) p.zoneScores.z2 = Math.max(p.zoneScores.z2 || 0, clamp100(msg.z2));
+        if (msg.z3 != null) p.zoneScores.z3 = Math.max(p.zoneScores.z3 || 0, clamp100(msg.z3));
+        if (msg.qf != null) p.zoneScores.qf = Math.max(p.zoneScores.qf || 0, clamp100(msg.qf));
         recalcTotalScore(p);
         syncRoom(r);
         break;

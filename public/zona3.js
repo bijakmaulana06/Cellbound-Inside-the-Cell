@@ -301,9 +301,16 @@
 
     if (window.CB_SFX) window.CB_SFX.win();
     if (window.CB_PROGRESS) window.CB_PROGRESS.recordZone('z3', score);
-    if (MP && window.mpZoneDone) {
-      window.mpZoneDone(3, score);
-      return;
+    if (MP) {
+      if (window.mpReportZoneScore) window.mpReportZoneScore(3, score);
+      if (window.startFinalQuiz) {
+        window.startFinalQuiz(true);
+        return;
+      }
+      if (window.mpZoneDone) {
+        window.mpZoneDone(3, score);
+        return;
+      }
     }
     const sumHtml = window.CB_PROGRESS ? window.CB_PROGRESS.summaryHtml() : '';
     const stars = safeCount >= 8 ? '3/3 Bintang' : safeCount >= 5 ? '2/3 Bintang' : '1/3 Bintang';
@@ -315,19 +322,22 @@
 
     card(`
       <div class="card-head"><h2>Skor ${score}/100</h2><span class="cb-badge amber">ZONA 3 SELESAI · ${stars}</span></div>
-      <p>Kamu selamat di <b>${safeCount} dari ${order.length} ronde</b> (+10 poin/ronde) sebelum sitoplasma berubah jadi lava.</p>
+      <p>Kamu selamat di <b>${safeCount} dari ${order.length} ronde</b> (+10 poin/ronde). Lanjutkan ke <b>Kuis Akhir (15 Soal)</b> untuk melengkapi skormu.</p>
       ${sumHtml}
       ${reviewHtml}
       <div class="row">
-        <button class="cb-nav-btn is-back" id="z3-to-z1" type="button">${ICO_BK}<span>Jelajah Zona 1</span></button>
-        <button id="z3-again" style="margin-left:auto">Main Lagi</button>
+        <button class="alt" id="z3-again" type="button">Ulangi Zona 3</button>
+        <button id="z3-to-fq" style="margin-left:auto">Lanjut ke Kuis Akhir (15 Soal)</button>
       </div>
       <div class="cb-card-foot">
+        <button class="cb-nav-btn is-back" id="z3-to-z1" type="button">${ICO_BK}<span>Jelajah Zona 1</span></button>
         <a class="cb-nav-btn is-back" href="/" data-nav-label="Kembali ke Layar Utama…">${ICO_BK}<span>Layar Utama</span></a>
       </div>
     `);
     $('z3-again').onclick = () => startZone3();
     $('z3-to-z1').onclick = () => exitZone3();
+    const fqBtn = $('z3-to-fq');
+    if (fqBtn) fqBtn.onclick = () => { close(); if (window.startFinalQuiz) window.startFinalQuiz(false); };
   }
 
   function _runStartZone3() {

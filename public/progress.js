@@ -33,7 +33,8 @@
       z1Done: false,
       z2Done: false,
       z3Done: false,
-      scores: { z1: 0, z2: 0, z3: 0 },
+      qfDone: false,
+      scores: { z1: 0, z2: 0, z3: 0, qf: 0 },
     };
   }
 
@@ -47,10 +48,12 @@
         z1Done: !!parsed.z1Done,
         z2Done: !!parsed.z2Done,
         z3Done: !!parsed.z3Done,
+        qfDone: !!parsed.qfDone,
         scores: {
           z1: Math.max(0, Math.min(100, Math.round(Number(s.z1) || 0))),
           z2: Math.max(0, Math.min(100, Math.round(Number(s.z2) || 0))),
           z3: Math.max(0, Math.min(100, Math.round(Number(s.z3) || 0))),
+          qf: Math.max(0, Math.min(100, Math.round(Number(s.qf) || 0))),
         },
       };
     } catch {
@@ -65,8 +68,8 @@
   }
 
   function withTotal(st) {
-    const total = (st.scores.z1 || 0) + (st.scores.z2 || 0) + (st.scores.z3 || 0);
-    return { ...st, scores: { ...st.scores }, total, maxTotal: 300 };
+    const total = (st.scores.z1 || 0) + (st.scores.z2 || 0) + (st.scores.z3 || 0) + (st.scores.qf || 0);
+    return { ...st, scores: { ...st.scores }, total, maxTotal: 400 };
   }
 
   const api = {
@@ -86,6 +89,9 @@
       } else if (zoneKey === 'z3') {
         st.z3Done = true;
         st.scores.z3 = Math.max(st.scores.z3, clean);
+      } else if (zoneKey === 'qf') {
+        st.qfDone = true;
+        st.scores.qf = Math.max(st.scores.qf, clean);
       }
       save(st);
       const out = withTotal(st);
@@ -126,7 +132,7 @@
     summaryHtml() {
       const p = withTotal(load());
       return `<div class="fact" style="justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center">
-        <span style="font-size:13px;color:var(--ink-secondary)">Akumulasi Skor: <b>Z1 ${p.scores.z1}</b> · <b>Z2 ${p.scores.z2}</b> · <b>Z3 ${p.scores.z3}</b></span>
+        <span style="font-size:13px;color:var(--ink-secondary)">Akumulasi Skor: <b>Z1 ${p.scores.z1}</b> · <b>Z2 ${p.scores.z2}</b> · <b>Z3 ${p.scores.z3}</b> · <b>Kuis ${p.scores.qf}</b></span>
         <span class="cb-badge amber cb-num">Total ${p.total}/${p.maxTotal}</span>
       </div>`;
     },
@@ -158,6 +164,7 @@
         <button type="button" id="cb-dev-z1" style="min-height:24px;padding:3px 9px;font-size:11px;border-radius:999px">Z1</button>
         <button type="button" id="cb-dev-z2" style="min-height:24px;padding:3px 9px;font-size:11px;border-radius:999px">Z2</button>
         <button type="button" id="cb-dev-z3" style="min-height:24px;padding:3px 9px;font-size:11px;border-radius:999px">Z3</button>
+        <button type="button" id="cb-dev-qf" style="min-height:24px;padding:3px 9px;font-size:11px;border-radius:999px">Kuis</button>
         <button type="button" id="cb-dev-off" class="alt" style="min-height:24px;padding:3px 9px;font-size:11px;border-radius:999px">Matikan</button>
       `;
       document.body.appendChild(bar);
@@ -174,6 +181,13 @@
           if (window.z2isActive && window.z2isActive() && window.exitZone2Silent) window.exitZone2Silent();
           window.startZone3();
         } else location.href = '/zona3?dev=1';
+      };
+      bar.querySelector('#cb-dev-qf').onclick = () => {
+        if (window.startFinalQuiz) {
+          if (window.z2isActive && window.z2isActive() && window.exitZone2Silent) window.exitZone2Silent();
+          if (window.z3isActive && window.z3isActive() && window.exitZone3Silent) window.exitZone3Silent();
+          window.startFinalQuiz(false);
+        } else location.href = '/play?go=zona1&dev=1';
       };
       bar.querySelector('#cb-dev-off').onclick = () => {
         setDevMode(false);
