@@ -601,6 +601,8 @@ wss.on('connection', (ws) => {
           t: 'spectating',
           code: room.code,
           mode: room.mode,
+          targetZone: room.targetZone || 0,
+          zoneStatus: getZoneStatus(room),
           players: [...room.players.values()].map((q) => ({
             id: q.id,
             name: q.name,
@@ -658,7 +660,7 @@ wss.on('connection', (ws) => {
       }
 
       case 'start_explore': {
-        if (ws.role !== 'host') return;
+        if (ws.role !== 'host' && ws.role !== 'spectator') return;
         if (r.timer) { clearTimeout(r.timer); r.timer = null; }
         r.targetZone = 1;
         r.zoneReady = true;
@@ -675,7 +677,7 @@ wss.on('connection', (ws) => {
       }
 
       case 'set_zone': {
-        if (ws.role !== 'host') return;
+        if (ws.role !== 'host' && ws.role !== 'spectator') return;
         const z = Number(msg.zone) | 0;
         if (z < 1 || z > 3) return;
         r.targetZone = z;
@@ -721,7 +723,7 @@ wss.on('connection', (ws) => {
       }
 
       case 'force_zone_go': {
-        if (ws.role !== 'host' || !r.targetZone) return;
+        if ((ws.role !== 'host' && ws.role !== 'spectator') || !r.targetZone) return;
         const z = r.targetZone;
         r.zoneReady = true;
         r.mode = z === 1 ? 'explore' : z === 2 ? 'z2' : 'z3';
@@ -816,7 +818,7 @@ wss.on('connection', (ws) => {
       }
 
       case 'start': {
-        if (ws.role !== 'host' || !r || r.mode === 'quiz') return;
+        if ((ws.role !== 'host' && ws.role !== 'spectator') || !r || r.mode === 'quiz') return;
         if (!r.players.size) {
           return sendJson(ws, { t: 'err', m: 'Belum ada siswa di kelas.' });
         }
@@ -841,13 +843,13 @@ wss.on('connection', (ws) => {
       }
 
       case 'stop': {
-        if (ws.role !== 'host' || !r || r.mode !== 'quiz') return;
+        if ((ws.role !== 'host' && ws.role !== 'spectator') || !r || r.mode !== 'quiz') return;
         finishQuiz(r);
         break;
       }
 
       case 'reset': {
-        if (ws.role !== 'host' || !r) return;
+        if ((ws.role !== 'host' && ws.role !== 'spectator') || !r) return;
         for (const q of r.players.values()) {
           q.quizScore = 0;
           recalcTotalScore(q);

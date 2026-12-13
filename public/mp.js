@@ -4,13 +4,19 @@ const EM=['👋','👍','🤔','🎉'];
 const EM_EXPR=['happy','wink','surprised','love'];
 const EXPR_ICO={happy:'😊',normal:'🙂',calm:'😌',wink:'😉',surprised:'😮',angry:'😠',sad:'😢',love:'😍',shy:'😳',cat:'😺',pout:'😤',sing:'🎤'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let WS=null,myId=null,myName='',qa=null,qLock=false,lastSec=-1,sendT=0,lx=1e9,lz=1e9,BOARD=[],myCol='#ff73f1',SPEC=false,WAIT_MODE=null,WAIT_ZONE={zone:0,readyCount:0,total:0,iAmReady:false},followId=null;
+let WS=null,myId=null,myName='',qa=null,qLock=false,lastSec=-1,sendT=0,lx=1e9,lz=1e9,BOARD=[],myCol='#ff73f1',SPEC=false,WAIT_MODE=null,WAIT_ZONE={zone:0,readyCount:0,total:0,iAmReady:false},SPEC_STATE={mode:'lobby',zone:0,readyCount:0,total:0},followId=null;
 const peers=new Map(),send=o=>{if(WS&&WS.readyState===1)WS.send(JSON.stringify(o))};
 const ICO_BK=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M9 12h10"/></svg>`;
 const spCss=document.createElement('style');spCss.textContent=`#spec-hud{position:fixed;left:14px;top:calc(14px + env(safe-area-inset-top,0px));z-index:20;display:none;background:var(--surface-glass-window,rgba(22,24,62,.82));border:1px solid var(--border-subtle,rgba(255,255,255,.15));border-radius:22px;padding:13px 15px;width:min(308px,90vw);backdrop-filter:blur(20px);font-size:13px;box-shadow:var(--shadow-float,0 14px 36px rgba(4,6,24,.46))}
 #spec-hud .sp-top{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px}#spec-hud .sp-top b{font-family:var(--font-display,system-ui);color:var(--accent-orchid,#ff73f1);font-size:12.5px;letter-spacing:.06em}
-#spec-hud .sp-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-#spec-list{display:flex;flex-direction:column;gap:5px;max-height:38vh;overflow:auto}
+#spec-hud .sp-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+#spec-hud .sp-ctrl{display:flex;flex-direction:column;gap:6px;padding:9px 10px;margin-bottom:10px;border-radius:14px;background:rgba(10,12,34,.52);border:1px solid rgba(255,168,240,.22)}
+#spec-hud .sp-st{font-size:11.5px;font-weight:600;color:var(--accent-peach,#ffb37b);display:flex;align-items:center;gap:6px}
+#spec-hud .sp-st i{width:7px;height:7px;border-radius:50%;background:var(--accent-orchid,#ff73f1);box-shadow:0 0 8px rgba(255,115,241,.85);flex-shrink:0}
+#spec-hud .sp-row{display:flex;gap:5px;flex-wrap:wrap}
+#spec-hud .sp-row button{flex:1;min-height:32px;padding:5px 8px;font-size:12px;border-radius:10px;justify-content:center}
+#spec-hud .sp-primary{width:100%;min-height:36px;padding:7px 12px;font-size:13px;border-radius:11px;justify-content:center}
+#spec-list{display:flex;flex-direction:column;gap:5px;max-height:30vh;overflow:auto}
 .sp-item{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:8px 11px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:var(--ink-primary,#faf8ff);cursor:pointer;text-align:left;font:600 12.5px var(--font-sans,system-ui);box-shadow:none}
 .sp-item:hover{border-color:rgba(255,168,240,.45);background:rgba(255,255,255,.11);filter:none}.sp-item.on{background:rgba(255,115,241,.16);border-color:rgba(255,140,240,.6)}
 #spec-bar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;display:none;align-items:center;gap:8px;background:var(--surface-glass-window,rgba(22,24,62,.84));border:1px solid rgba(255,168,240,.38);border-radius:999px;padding:8px 16px;font-size:13px;backdrop-filter:blur(18px);max-width:94vw;box-shadow:var(--shadow-float,0 14px 36px rgba(4,6,24,.46))}
@@ -111,11 +117,47 @@ function drawSpecHud(L){
  if(!SPEC||!MP)return;
  if(followId!==null&&!peers.has(followId))followId=null;
  spHud.style.display='block';
- spHud.innerHTML=`<div class="sp-top"><b>SPECTATOR · ${esc(MP.code)}</b><span style="font-size:12px;color:var(--ink-secondary)">${L.length} siswa</span></div>
-  <div class="sp-nav"><a class="cb-nav-btn cb-nav-sm is-back" href="/guru" data-nav-label="Membuka Ruang Kendali Guru…">${ICO_BK}<span>Dashboard Guru</span></a><a class="cb-nav-btn cb-nav-sm is-back" href="/" data-nav-label="Kembali ke Layar Utama…">${ICO_BK}<span>Layar Utama</span></a></div>
+ const st=SPEC_STATE;
+ const isQuiz=st.mode==='quiz';
+ const isWaitZ=st.mode==='zone_wait';
+ const stTxt=isQuiz
+  ?'Kuis Cepat Sedang Berlangsung'
+  :(isWaitZ
+   ?`Menunggu Zona ${st.zone} (${st.readyCount}/${st.total||L.length} siap)`
+   :(st.mode==='explore'||st.mode==='z2'||st.mode==='z3'
+    ?`Game Aktif · Zona ${st.zone||(st.mode==='z2'?2:st.mode==='z3'?3:1)}`
+    :'Ruang Tunggu · Menunggu Mulai Game'));
+ spHud.innerHTML=`<div class="sp-top"><b>KENDALI 3D · ${esc(MP.code)}</b><span style="font-size:12px;color:var(--ink-secondary)">${L.length} siswa</span></div>
+  <div class="sp-nav"><a class="cb-nav-btn cb-nav-sm is-back" href="/guru" data-nav-label="Membuka Ruang Kendali Guru…">${ICO_BK}<span>Dashboard</span></a><a class="cb-nav-btn cb-nav-sm is-back" href="/" data-nav-label="Kembali ke Layar Utama…">${ICO_BK}<span>Utama</span></a></div>
+  <div class="sp-ctrl">
+   <div class="sp-st"><i></i><span>${stTxt}</span></div>
+   <button type="button" class="cb-btn sp-primary" id="sp-start-game">▶ Mulai Game</button>
+   <div class="sp-row">
+    <button type="button" class="cb-btn cb-btn-ghost" id="sp-z1">Zona 1</button>
+    <button type="button" class="cb-btn cb-btn-ghost" id="sp-z2">Zona 2</button>
+    <button type="button" class="cb-btn cb-btn-ghost" id="sp-z3">Zona 3</button>
+   </div>
+   ${isWaitZ?'<button type="button" class="cb-btn cb-btn-amber sp-primary" id="sp-force-go">Lanjut Sekarang</button>':''}
+   <div class="sp-row">
+    ${isQuiz
+     ?'<button type="button" class="cb-btn cb-btn-amber" id="sp-stop-q">Hentikan Kuis</button>'
+     :'<button type="button" class="cb-btn cb-btn-ghost" id="sp-start-q">Kuis Cepat</button>'}
+    <button type="button" class="cb-btn cb-btn-ghost" id="sp-reset">Reset Skor</button>
+    <button type="button" class="cb-btn cb-btn-ghost" id="sp-copy">Salin Link</button>
+   </div>
+  </div>
   <button type="button" class="sp-item${followId===null?' on':''}" data-fid="all" style="margin-bottom:6px"><span>Panorama Sel (Semua Siswa)</span></button>
   <div id="spec-list">${L.length?L.map(p=>`<button type="button" class="sp-item${followId===p.id?' on':''}" data-fid="${p.id}"><span style="color:${esc(p.color)}">${followId===p.id?'● ':''}${esc(p.name)}</span><span style="color:#8fb7c4;font-size:11px">${p.found}/${IT.length} · <b style="color:#e8fbff">${p.score}</b></span></button>`).join(''):'<div style="color:#8fb7c4;font-size:12px;padding:6px">Belum ada siswa masuk kelas.</div>'}</div>`;
  spHud.querySelectorAll('[data-fid]').forEach(btn=>btn.onclick=()=>setFollow(btn.dataset.fid==='all'?null:+btn.dataset.fid));
+ const bStart=$('sp-start-game');if(bStart)bStart.onclick=()=>{send({t:'start_explore'});toast('🚀 Memulai Game untuk semua siswa!',false,2600)};
+ const bZ1=$('sp-z1');if(bZ1)bZ1.onclick=()=>send({t:'set_zone',zone:1});
+ const bZ2=$('sp-z2');if(bZ2)bZ2.onclick=()=>send({t:'set_zone',zone:2});
+ const bZ3=$('sp-z3');if(bZ3)bZ3.onclick=()=>send({t:'set_zone',zone:3});
+ const bForce=$('sp-force-go');if(bForce)bForce.onclick=()=>send({t:'force_zone_go'});
+ const bSQ=$('sp-start-q');if(bSQ)bSQ.onclick=()=>send({t:'start'});
+ const bStopQ=$('sp-stop-q');if(bStopQ)bStopQ.onclick=()=>send({t:'stop'});
+ const bReset=$('sp-reset');if(bReset)bReset.onclick=()=>{send({t:'reset'});toast('Skor kuis di-reset.',false,2200)};
+ const bCopy=$('sp-copy');if(bCopy)bCopy.onclick=()=>{const u=location.origin+'/?kode='+encodeURIComponent(MP.code);if(navigator.clipboard)navigator.clipboard.writeText(u);toast('Tautan kelas disalin: '+u,false,2600)};
  const cur=followId!==null?L.find(x=>x.id===followId):null;
  spBar.style.display='flex';
  spBar.innerHTML=`<button type="button" class="cb-nav-btn cb-nav-sm" id="sp-prev" title="Siswa sebelumnya">◀ Sebelumnya</button><span style="white-space:nowrap">${cur?`Mengikuti <b style="color:${esc(cur.color)}">${esc(cur.name)}</b> · ${cur.found}/${IT.length} · ${cur.score} pts`:'<b>Panorama Sel</b> (klik siswa untuk mengikuti)'}</span><button type="button" class="cb-nav-btn cb-nav-sm" id="sp-next" title="Siswa berikutnya">Berikutnya ▶</button>${cur?'<button type="button" class="cb-nav-btn cb-nav-sm cb-nav-amber" id="sp-all">Lepas</button>':''}`;
@@ -147,11 +189,12 @@ function connect(name,code){
  WS.onclose=()=>{if(MP){MP=null;WAIT_MODE=null;waitBanner.style.display=spBar.style.display=bd.style.display=eb.style.display='none';toast('Koneksi ke server terputus. Muat ulang halaman untuk bergabung lagi.',true,8000)}}}
 let me=null;
 function onMsg(d){switch(d.t){
- case 'err':SPEC||location.pathname==='/spectator'?spectateCard(d.m):joinCard(d.m);break;
+ case 'err':if(SPEC&&MP){toast(d.m,true,3600);break}SPEC||location.pathname==='/spectator'?spectateCard(d.m):joinCard(d.m);break;
  case 'spectating':SPEC=true;MP={code:d.code,spec:true};myId=null;BOARD=d.board;d.players.forEach(addPeer);
+  SPEC_STATE={mode:d.mode||'lobby',zone:d.targetZone||(d.zoneStatus&&d.zoneStatus.zone)||0,readyCount:(d.zoneStatus&&d.zoneStatus.readyCount)||0,total:(d.zoneStatus&&d.zoneStatus.total)||BOARD.length};
   P.visible=false;$('hud').style.display='none';$('act').style.display='none';eb.style.display='none';bd.style.display='none';
   close();phase='spectate';drawBoard();
-  toast('Mode Spectator aktif untuk kelas '+d.code+'. Klik nama siswa atau pakai tombol ◀ ▶ untuk mengikuti.',false,4200);break;
+  toast('Kendali 3D Guru aktif untuk kelas '+d.code+'. Gunakan panel kiri untuk memulai game & pantau siswa.',false,4500);break;
  case 'joined':MP={code:d.code};myId=d.id;myCol=d.color;BOARD=d.board;d.players.forEach(addPeer);
   core.material.color.set(myCol);core.material.emissive.set(myCol);if(window.setPlayerColor)window.setPlayerColor(myCol);
   if(window.getCharExpression){const cur=window.getCharExpression();if(cur&&cur!=='auto')send({t:'expr',e:cur})}
@@ -176,9 +219,9 @@ function onMsg(d){switch(d.t){
  case 'left':delPeer(d.id);if(SPEC||WAIT_MODE)drawBoard();break;
  case 'snap':for(const[id,x,z]of d.p){const p=peers.get(id);if(p){p.tx=x;p.tz=z}}break;
  case 'board':BOARD=d.board;if(MP)drawBoard();break;
- case 'all_done':if(MP&&!SPEC){toast('🎉 Semua siswa di kelas sudah selesai! Menunggu guru melanjutkan.',false,4500);if(WAIT_MODE)drawBoard()}break;
+ case 'all_done':if(SPEC){toast(`🎉 Semua siswa selesai${d.zone?' di Zona '+d.zone:''}! Pilih zona berikutnya di panel kiri.`,false,4800);drawBoard();break}if(MP){toast('🎉 Semua siswa di kelas sudah selesai! Menunggu guru melanjutkan.',false,4500);if(WAIT_MODE)drawBoard()}break;
  case 'zone_wait':{
-  if(SPEC)break;
+  if(SPEC){SPEC_STATE={mode:'zone_wait',zone:d.zone,readyCount:d.readyCount||0,total:d.total||BOARD.length};drawBoard();break}
   const sameZ=WAIT_ZONE.zone===d.zone&&WAIT_ZONE.iAmReady;
   WAIT_ZONE={zone:d.zone,readyCount:d.readyCount||0,total:d.total||BOARD.length,iAmReady:sameZ};
   if(window.z2isActive&&window.z2isActive()&&window.exitZone2Silent)window.exitZone2Silent();
@@ -187,7 +230,7 @@ function onMsg(d){switch(d.t){
   break;
  }
  case 'zone_go':{
-  if(SPEC)break;
+  if(SPEC){SPEC_STATE={mode:d.zone===1?'explore':d.zone===2?'z2':'z3',zone:d.zone,readyCount:0,total:BOARD.length};drawBoard();toast(`🚀 Zona ${d.zone} dimulai untuk semua siswa!`,false,3200);break}
   WAIT_ZONE={zone:d.zone,readyCount:0,total:0,iAmReady:true};
   close();
   exitWaitSpectator('explore');
@@ -207,10 +250,11 @@ function onMsg(d){switch(d.t){
  case 'emote':{const p=d.id===myId?{el:me}:peers.get(d.id);if(p&&p.el)emote(p.el,d.i);if(d.id!==myId&&p&&p.av&&p.av.setExpression&&EM_EXPR[d.i])p.av.setExpression(EM_EXPR[d.i],2.5);break}
  case 'expr':{const p=peers.get(d.id);if(p){if(!d.d)p.expr=d.e;if(p.av&&p.av.setExpression)p.av.setExpression(d.e,d.d||0);if(EXPR_ICO[d.e])flashBadge(p.el,EXPR_ICO[d.e])}break}
  case 'mode':
-  if(d.mode==='explore'&&!SPEC){close();exitWaitSpectator('explore');drawBoard();toast('🚀 Guru memulai sesi eksplorasi! Jelajahi 13 organel bersama teman sekelas.',false,3800)}
-  else if(d.mode==='quiz'&&!SPEC){close();exitWaitSpectator('challenge');target=null;toast('Kuis balapan dimulai! Klik organel yang benar secepat mungkin.',false,3000)}
+  if(SPEC){SPEC_STATE.mode=d.mode;drawBoard();break}
+  if(d.mode==='explore'){close();exitWaitSpectator('explore');drawBoard();toast('🚀 Guru memulai sesi eksplorasi! Jelajahi 13 organel bersama teman sekelas.',false,3800)}
+  else if(d.mode==='quiz'){close();exitWaitSpectator('challenge');target=null;toast('Kuis balapan dimulai! Klik organel yang benar secepat mungkin.',false,3000)}
   break;
- case 'q':if(SPEC){qa={...d,t0:performance.now()};$('q').style.display='block';renderQ();break}close();exitWaitSpectator('challenge');qa={...d,t0:performance.now()};qLock=false;lastSec=-1;$('q').style.display='block';renderQ();$('toast').style.display='none';break;
+ case 'q':if(SPEC){SPEC_STATE.mode='quiz';qa={...d,t0:performance.now()};$('q').style.display='block';renderQ();drawBoard();break}close();exitWaitSpectator('challenge');qa={...d,t0:performance.now()};qLock=false;lastSec=-1;$('q').style.display='block';renderQ();$('toast').style.display='none';break;
  case 'ack':qLock=true;renderQ();break;
  case 'qres':{
   const hadQ=!!qa;
@@ -229,7 +273,7 @@ function onMsg(d){switch(d.t){
    $('q').innerHTML=`<div class="q-head"><span class="q-num">PERTANYAAN ${(d.i|0)+1}/${tot}</span><span class="q-timer done">SELESAI</span></div><div class="q-text">${qa.text||''}</div>`;
   }
   break}
- case 'final':{qa=null;$('q').style.display='none';BOARD=d.board;drawBoard();if(SPEC){toast('🏆 Kuis selesai! Lihat peringkat siswa di panel spectator.',false,5000);break}if(WAIT_MODE){drawBoard();break}phase='panel';
+ case 'final':{qa=null;$('q').style.display='none';BOARD=d.board;if(SPEC){SPEC_STATE.mode='explore';drawBoard();toast('🏆 Kuis selesai! Lihat peringkat siswa di panel kendali.',false,5000);break}drawBoard();if(WAIT_MODE){drawBoard();break}phase='panel';
   const L=d.board.slice().sort((a,b)=>b.score-a.score),md=['1.','2.','3.'];
   card(`<div class="card-head"><h2>Papan Peringkat</h2><span class="cb-badge amber">KUIS SELESAI</span></div><div class="fact" style="max-height:46vh;overflow:auto;display:block">${L.map((p,i)=>`<div style="display:flex;justify-content:space-between;padding:5px 0;${p.id===myId?'font-weight:700;color:var(--acc)':''}"><span>${md[i]||i+1+'.'} ${esc(p.name)}</span><b class="cb-num">${p.score}</b></div>`).join('')}</div><div class="row"><button id="ok">Lanjut Menjelajah</button></div>`);
   $('ok').onclick=()=>{close();phase='explore'};break}

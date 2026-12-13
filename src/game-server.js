@@ -477,6 +477,8 @@ export class GameServer {
           t: 'spectating',
           code: targetRoom.code,
           mode: targetRoom.mode,
+          targetZone: targetRoom.targetZone || 0,
+          zoneStatus: this.getZoneStatus(targetRoom),
           players: [...targetRoom.players.values()].map((p) => ({
             id: p.id,
             name: p.name,
@@ -540,7 +542,7 @@ export class GameServer {
       }
 
       case 'start_explore': {
-        if (session.role !== 'host' || !room) return;
+        if ((session.role !== 'host' && session.role !== 'spectator') || !room) return;
         if (room.timer) { clearTimeout(room.timer); room.timer = null; }
         room.targetZone = 1;
         room.zoneReady = true;
@@ -557,7 +559,7 @@ export class GameServer {
       }
 
       case 'set_zone': {
-        if (session.role !== 'host' || !room) return;
+        if ((session.role !== 'host' && session.role !== 'spectator') || !room) return;
         const z = Number(msg.zone) | 0;
         if (z < 1 || z > 3) return;
         room.targetZone = z;
@@ -603,7 +605,7 @@ export class GameServer {
       }
 
       case 'force_zone_go': {
-        if (session.role !== 'host' || !room || !room.targetZone) return;
+        if ((session.role !== 'host' && session.role !== 'spectator') || !room || !room.targetZone) return;
         const z = room.targetZone;
         room.zoneReady = true;
         room.mode = z === 1 ? 'explore' : z === 2 ? 'z2' : 'z3';
@@ -714,7 +716,7 @@ export class GameServer {
       }
 
       case 'start': {
-        if (session.role !== 'host' || !room || room.mode === 'quiz') return;
+        if ((session.role !== 'host' && session.role !== 'spectator') || !room || room.mode === 'quiz') return;
         if (!room.players.size) {
           return this.send(ws, { t: 'err', m: 'Belum ada siswa di kelas.' });
         }
@@ -740,13 +742,13 @@ export class GameServer {
       }
 
       case 'stop': {
-        if (session.role !== 'host' || !room || room.mode !== 'quiz') return;
+        if ((session.role !== 'host' && session.role !== 'spectator') || !room || room.mode !== 'quiz') return;
         this.finishQuiz(room);
         break;
       }
 
       case 'reset': {
-        if (session.role !== 'host' || !room) return;
+        if ((session.role !== 'host' && session.role !== 'spectator') || !room) return;
         for (const p of room.players.values()) {
           p.quizScore = 0;
           this.recalcTotalScore(p);
