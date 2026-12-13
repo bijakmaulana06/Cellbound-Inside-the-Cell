@@ -77,6 +77,8 @@
     let charCatalog = [...BUILTIN_CHARS];
     let activeChar = DEFAULT_CHAR, loadedChar = DEFAULT_CHAR;
     let loadSeq = 0;
+    const peerTplCache = new Map();
+    const peerTplLoading = new Map();
 
     // P (posisi) -> actor (arah hadap) -> lean (condong & banking) -> body (bounce, squash-stretch + model)
     const actor = new T.Group(), lean = new T.Group(), body = new T.Group();
@@ -1872,19 +1874,23 @@
     function clearActiveModel() {
         if (!tpl) return;
         if (tpl.parent) tpl.parent.remove(tpl);
-        tpl.traverse(o => {
-            if (o.skeleton && o.skeleton.dispose) o.skeleton.dispose();
-            if (o.geometry) o.geometry.dispose();
-            if (o.material) {
-                const mats = Array.isArray(o.material) ? o.material : [o.material];
-                for (const m of mats) {
-                    if (!m) continue;
-                    if (m.map && m.map.dispose) m.map.dispose();
-                    if (m.normalMap && m.normalMap.dispose) m.normalMap.dispose();
-                    if (m.dispose) m.dispose();
+        const cachedEntry = loadedChar && peerTplCache.get(loadedChar.id);
+        const keepResources = !!(cachedEntry && cachedEntry.tpl === tpl);
+        if (!keepResources) {
+            tpl.traverse(o => {
+                if (o.skeleton && o.skeleton.dispose) o.skeleton.dispose();
+                if (o.geometry) o.geometry.dispose();
+                if (o.material) {
+                    const mats = Array.isArray(o.material) ? o.material : [o.material];
+                    for (const m of mats) {
+                        if (!m) continue;
+                        if (m.map && m.map.dispose) m.map.dispose();
+                        if (m.normalMap && m.normalMap.dispose) m.normalMap.dispose();
+                        if (m.dispose) m.dispose();
+                    }
                 }
-            }
-        });
+            });
+        }
         tpl = null;
         rig = null;
         mmdExtra = null;
@@ -2035,12 +2041,15 @@
         activeChar = charDef;
         loadedChar = charDef;
         ready = true;
+        peerTplCache.set(charDef.id, { tpl, rig, charDef });
         probe.visible = false;
         hideBadge();
         updateHudLabel(charDef);
         syncExprBar();
         try { localStorage.setItem(STORAGE_KEY, charDef.id); } catch {}
         syncPickerHighlight();
+        if (window.mpSendChar) window.mpSendChar(charDef.id);
+        if (window.mpRefreshPeers) window.mpRefreshPeers(charDef.id);
 
         if (typeof toast === 'function' && (!window.gameLoader || window.gameLoader.isDone())) {
             const boneCount = rig ? rig.length : 0;
@@ -2575,18 +2584,126 @@
         core.material.color.set(hex); core.material.emissive.set(hex);
     };
 
+    // ---------- pemuat template 3D latar belakang untuk karakter pemain lain ----------
+    function normalizePeerModel(obj, charDef, rawClips = null) {
+        const isMmd = charDef.type === 'mmd';
+        const isAnimeGlb = !isMmd && (!!charDef.anime || /cellcy-human/i.test(String(charDef.id || '')));
+        obj.userData._gltfAnimations = Array.isArray(rawClips) ? rawClips : null;
+        obj.traverse(o => {
+            if (!o.isMesh) return;
+            o.frustumCulled = false;
+            o.renderOrder = 3;
+            if (!isMmd && o.geometry && o.geometry.attributes && o.geometry.attributes.color) {
+                o.geometry.deleteAttribute('color');
+            }
+            if (o.morphTargetInfluences && o.morphTargetInfluences.length && o.geometry && o.geometry.morphAttributes) {
+                const mPos = o.geometry.morphAttributes.position;
+                let hasActive = false;
+                if (mPos && mPos.length) {
+                    outerP: for (let ti = 0; ti < mPos.length; ti++) {
+                        const arr = mPos[ti] && mPos[ti].array;
+                        if (!arr) continue;
+                        for (let k = 0; k < arr.length; k++) {
+                            if (Math.abs(arr[k]) > 1e-5) { hasActive = true; break outerP; }
+                        }
+                    }
+                }
+                if (!hasActive) {
+                    delete o.geometry.morphAttributes.position;
+                    delete o.geometry.morphAttributes.normal;
+                    delete o.geometry.morphAttributes.tangent;
+                    o.morphTargetInfluences = undefined;
+                    o.morphTargetDictionary = undefined;
+                } else if (IS_MOBILE && o.geometry.morphAttributes.normal) {
+                    delete o.geometry.morphAttributes.normal;
+                }
+            }
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            const hasMorphs = !!(o.morphTargetInfluences && o.morphTargetInfluences.length);
+            const hasMorphNormals = !!(hasMorphs && o.geometry && o.geometry.morphAttributes && o.geometry.morphAttributes.normal && o.geometry.morphAttributes.normal.length);
+            const next = mats.map(m => isMmd
+                ? polishMmdMaterial(m, o.isSkinnedMesh)
+                : (isAnimeGlb
+                    ? upgradeAnimeGlbMaterial(m, o.isSkinnedMesh, hasMorphs, hasMorphNormals, o.name)
+                    : upgradeFbxMaterial(m, o.isSkinnedMesh, hasMorphs, hasMorphNormals)));
+            o.material = Array.isArray(o.material) ? next : next[0];
+        });
+        obj.updateMatrixWorld(true);
+        if (!isMmd) {
+            const headB = findBone(obj, ['head', 'mixamorighead', 'ccbasehead', 'neck', 'neck01', 'mixamorigneck']);
+            const baseB = findBone(obj, ['hips', 'pelvis', 'mixamorighips', 'ccbasepelvis', 'leftfoot', 'footl', 'mixamorigleftfoot']);
+            if (headB && baseB) {
+                const hp = headB.getWorldPosition(new T.Vector3());
+                const bp = baseB.getWorldPosition(new T.Vector3());
+                const dy = hp.y - bp.y, dz = hp.z - bp.z;
+                if (Math.abs(dz) > Math.abs(dy)) obj.rotation.x = dz > 0 ? -Math.PI / 2 : Math.PI / 2;
+                else if (dy < 0) obj.rotation.x = Math.PI;
+            } else {
+                obj.rotation.x = -Math.PI / 2;
+            }
+        }
+        obj.updateMatrixWorld(true);
+        const la = findBone(obj, ['左腕', 'leftarm', 'upperarml', 'arml', 'mixamorigleftarm', 'ccbaselupperarm']);
+        const ra = findBone(obj, ['右腕', 'rightarm', 'upperarmr', 'armr', 'mixamorigrightarm', 'ccbaserupperarm']);
+        if (la && ra) {
+            const lp = la.getWorldPosition(new T.Vector3());
+            const rp = ra.getWorldPosition(new T.Vector3());
+            if (lp.x < rp.x) obj.rotation.y = Math.PI;
+        }
+        obj.updateMatrixWorld(true);
+        const box = new T.Box3().setFromObject(obj);
+        const h = box.max.y - box.min.y, minY = box.min.y;
+        const sc = (isFinite(h) && h > 0.001) ? TARGET_H / h : (isMmd ? .26 : .0267);
+        obj.scale.setScalar(sc);
+        obj.position.y = isFinite(minY) ? -minY * sc : 0;
+        obj.updateMatrixWorld(true);
+        return { tpl: obj, rig: rigInfo(obj), charDef };
+    }
+
+    function ensurePeerTemplate(charId) {
+        if (!charId || peerTplCache.has(charId) || peerTplLoading.has(charId)) return;
+        const charDef = charCatalog.find(c => c.id === charId);
+        if (!charDef || charDef.type !== 'glb' || !gltfLoader) return;
+        const p = new Promise(resolve => {
+            gltfLoader.load(charDef.url, gltf => {
+                try {
+                    const entry = normalizePeerModel(gltf.scene || gltf.scenes[0], charDef, gltf.animations);
+                    peerTplCache.set(charId, entry);
+                    if (window.mpRefreshPeers) window.mpRefreshPeers(charId);
+                } catch (err) { console.warn('Gagal normalisasi peer GLB:', charId, err); }
+                resolve();
+            }, undefined, err => {
+                console.warn('Gagal memuat peer GLB:', charId, err);
+                resolve();
+            });
+        }).finally(() => peerTplLoading.delete(charId));
+        peerTplLoading.set(charId, p);
+    }
+
     // ---------- avatar pemain lain (mode kelas) ----------
-    window.charPeer = color => {
-        if (!ready || !tpl || !T.SkeletonUtils) return null;
-        const root = T.SkeletonUtils.clone(tpl);
-        root.scale.copy(tpl.scale); root.rotation.copy(tpl.rotation); root.position.copy(tpl.position);
+    window.charPeer = (color, charId) => {
+        if (!T.SkeletonUtils) return null;
+        if (charId && !peerTplCache.has(charId)) ensurePeerTemplate(charId);
+        const entry = (charId && peerTplCache.get(charId))
+            || (ready && tpl ? { tpl, rig, charDef: loadedChar } : null);
+        if (!entry || !entry.tpl) return null;
+        const srcTpl = entry.tpl, srcRig = entry.rig, useChar = entry.charDef || loadedChar;
+        let root;
+        try {
+            root = T.SkeletonUtils.clone(srcTpl);
+        } catch (err) {
+            console.warn('SkeletonUtils.clone gagal:', err);
+            return null;
+        }
+        root.visible = true;
+        root.scale.copy(srcTpl.scale); root.rotation.copy(srcTpl.rotation); root.position.copy(srcTpl.position);
         const holder = new T.Group(); holder.add(root);
         const rg = new T.Mesh(new T.TorusGeometry(1.38, .055, 8, 40), new T.MeshBasicMaterial({ color, transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending }));
         rg.rotation.x = -Math.PI / 2; rg.position.y = .07; holder.add(rg);
-        const bones = rigInfo(root, rig), lean2 = new T.Group();
-        const peerExtra = loadedChar && loadedChar.type === 'mmd'
+        const bones = rigInfo(root, srcRig), lean2 = new T.Group();
+        const peerExtra = useChar && useChar.type === 'mmd'
             ? setupMmdExtras(root, bones)
-            : setupFbxExtras(root, bones, true, tpl.userData._gltfAnimations);
+            : setupFbxExtras(root, bones, true, srcTpl.userData._gltfAnimations);
         // Di mobile, matikan fisika sekunder (rambut/rok/dada) pada avatar pemain lain agar mode kelas tetap mulus
         if (IS_MOBILE && peerExtra) {
             peerExtra.physics = null;
@@ -2596,6 +2713,7 @@
         const baseY = root.position.y;
         const st = { phase: Math.random() * 6, face: 0, faceT: 0, turn: 0, mv: 0 };
         return {
+            charId: useChar ? useChar.id : 'cellcy-default',
             obj: holder,
             setExpression(id, durationSec = 0) {
                 const mf = peerExtra && peerExtra.morphFace;
@@ -2619,7 +2737,7 @@
                 }
             },
             update(dt, t, speed, vx, vz) {
-                const isChibiPeer = loadedChar ? (loadedChar.chibi !== undefined ? loadedChar.chibi : loadedChar.type !== 'mmd') : true;
+                const isChibiPeer = useChar ? (useChar.chibi !== undefined ? useChar.chibi : useChar.type !== 'mmd') : true;
                 const tm = Math.min(1, speed / 6);
                 st.mv += (tm - st.mv) * (1 - Math.exp(-dt * 9));
                 st.phase += dt * (isChibiPeer ? (2.2 + speed * 1.2) : (1.2 + speed * .86));

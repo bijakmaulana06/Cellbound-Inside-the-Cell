@@ -534,6 +534,7 @@ wss.on('connection', (ws) => {
           x: -4,
           z: 10,
           expr: 'auto',
+          charId: String(msg.charId || 'cellcy-default').slice(0, 48),
           found: new Set(),
           score: 0,
           quizScore: 0,
@@ -563,6 +564,7 @@ wss.on('connection', (ws) => {
               x: q.x,
               z: q.z,
               expr: q.expr || 'auto',
+              charId: q.charId || 'cellcy-default',
             })),
           board: getBoard(room),
         });
@@ -577,6 +579,7 @@ wss.on('connection', (ws) => {
             x: pl.x,
             z: pl.z,
             expr: pl.expr,
+            charId: pl.charId,
           },
           ws
         );
@@ -610,9 +613,19 @@ wss.on('connection', (ws) => {
             x: q.x,
             z: q.z,
             expr: q.expr || 'auto',
+            charId: q.charId || 'cellcy-default',
           })),
           board: getBoard(room),
         });
+        break;
+      }
+
+      case 'char': {
+        if (!p || !r) return;
+        const cid = String(msg.charId || '').trim().slice(0, 48);
+        if (!cid) return;
+        p.charId = cid;
+        broadcastToPlayers(r, { t: 'char', id: p.id, charId: cid }, ws);
         break;
       }
 

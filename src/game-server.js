@@ -408,6 +408,7 @@ export class GameServer {
           x: -4,
           z: 10,
           expr: 'auto',
+          charId: String(msg.charId || 'cellcy-default').slice(0, 48),
           found: new Set(),
           score: 0,
           quizScore: 0,
@@ -437,6 +438,7 @@ export class GameServer {
               x: p.x,
               z: p.z,
               expr: p.expr || 'auto',
+              charId: p.charId || 'cellcy-default',
             })),
           board: this.getBoard(targetRoom),
         });
@@ -451,6 +453,7 @@ export class GameServer {
             x: newPlayer.x,
             z: newPlayer.z,
             expr: newPlayer.expr,
+            charId: newPlayer.charId,
           },
           ws
         );
@@ -486,11 +489,21 @@ export class GameServer {
             x: p.x,
             z: p.z,
             expr: p.expr || 'auto',
+            charId: p.charId || 'cellcy-default',
           })),
           board: this.getBoard(targetRoom),
         });
         this.ensureTickTimer();
         this.ensureCleanupTimer();
+        break;
+      }
+
+      case 'char': {
+        if (!player || !room) return;
+        const cid = String(msg.charId || '').trim().slice(0, 48);
+        if (!cid) return;
+        player.charId = cid;
+        this.broadcastToPlayers(room, { t: 'char', id: player.id, charId: cid }, ws);
         break;
       }
 
