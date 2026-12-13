@@ -1030,6 +1030,10 @@
         <span><span class="cb-kbd">Mouse</span> Kamera &amp; Klik Lantai</span>
         <span><span class="cb-kbd">E</span> Interaksi Organel</span>
       </div>
+      <button type="button" class="cb-nav-btn cb-nav-sm" id="bgm-toggle" aria-pressed="true" title="Matikan / Nyalakan Musik Main Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span id="bgm-lbl">Musik: Nyala</span>
+      </button>
     </footer>
   </main>
 
@@ -1181,6 +1185,85 @@
           location.href = targetUrl;
         }
       });
+
+      // Musik latar khusus Main Menu (hanya di home.html)
+      (() => {
+        const BGM_KEY = 'cellbound_home_bgm_muted';
+        const TARGET_VOL = 0.38;
+        const bgm = new Audio('audio/main-menu-bgm.mp3');
+        bgm.loop = true;
+        bgm.preload = 'auto';
+        bgm.volume = 0;
+        let muted = false;
+        try { muted = localStorage.getItem(BGM_KEY) === '1'; } catch {}
+        let fadeRaf = 0;
+
+        const btn = document.getElementById('bgm-toggle');
+        const lbl = document.getElementById('bgm-lbl');
+        function syncBtn() {
+          if (!btn || !lbl) return;
+          btn.setAttribute('aria-pressed', String(!muted));
+          btn.style.opacity = muted ? '0.68' : '1';
+          lbl.textContent = muted ? 'Musik: Mati' : 'Musik: Nyala';
+        }
+        function fadeTo(target, ms = 600, onDone) {
+          cancelAnimationFrame(fadeRaf);
+          const start = bgm.volume;
+          const t0 = performance.now();
+          const step = now => {
+            const k = Math.min(1, (now - t0) / Math.max(1, ms));
+            bgm.volume = Math.max(0, Math.min(1, start + (target - start) * k));
+            if (k < 1) fadeRaf = requestAnimationFrame(step);
+            else if (onDone) onDone();
+          };
+          fadeRaf = requestAnimationFrame(step);
+        }
+        function tryPlay() {
+          if (muted || document.hidden) return;
+          const p = bgm.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => fadeTo(TARGET_VOL, 750)).catch(() => {});
+          } else {
+            fadeTo(TARGET_VOL, 750);
+          }
+        }
+        function stopBgm() {
+          cancelAnimationFrame(fadeRaf);
+          try { bgm.pause(); bgm.currentTime = 0; } catch {}
+        }
+
+        syncBtn();
+        tryPlay();
+
+        // Jika browser menahan autoplay sebelum interaksi pertama, langsung mulai begitu user menyentuh/klik/tekan tombol
+        const unlock = () => {
+          if (!muted && bgm.paused) tryPlay();
+        };
+        ['pointerdown', 'keydown', 'touchstart'].forEach(ev =>
+          document.addEventListener(ev, unlock, { passive: true })
+        );
+
+        if (btn) {
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            muted = !muted;
+            try { localStorage.setItem(BGM_KEY, muted ? '1' : '0'); } catch {}
+            syncBtn();
+            if (muted) fadeTo(0, 260, () => { try { bgm.pause(); } catch {} });
+            else tryPlay();
+          });
+        }
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            try { bgm.pause(); } catch {}
+          } else if (!muted) {
+            tryPlay();
+          }
+        });
+        window.addEventListener('pagehide', stopBgm);
+        window.addEventListener('beforeunload', stopBgm);
+      })();
     })();
   </script>
 </body>
