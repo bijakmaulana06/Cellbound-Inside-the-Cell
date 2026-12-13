@@ -48,7 +48,7 @@
             type: 'glb',
             format: 'GLB',
             icon: '🎀',
-            url: 'models/Cellcy_Rigged_Retopo_Draco.glb',
+            url: 'models/Cellcy_Rigged_Retopo_Draco.glb?v=2',
             chibi: false,
             anime: true,
             builtin: true
@@ -1986,20 +1986,26 @@
         // orientasi awal: deteksi otomatis Z-up (AccuRig) vs Y-up (Blender/Mixamo/MMD) & arah hadap (+Z)
         tpl.updateMatrixWorld(true);
         if (!isMmd) {
-            const headB = findBone(tpl, ['head', 'mixamorighead', 'ccbasehead', 'neck', 'neck01', 'mixamorigneck']);
-            const baseB = findBone(tpl, ['hips', 'pelvis', 'mixamorighips', 'ccbasepelvis', 'leftfoot', 'footl', 'mixamorigleftfoot']);
-            if (headB && baseB) {
-                const hp = headB.getWorldPosition(new T.Vector3());
-                const bp = baseB.getWorldPosition(new T.Vector3());
-                const dy = hp.y - bp.y;
-                const dz = hp.z - bp.z;
-                if (Math.abs(dz) > Math.abs(dy)) {
-                    tpl.rotation.x = dz > 0 ? -Math.PI / 2 : Math.PI / 2;
-                } else if (dy < 0) {
-                    tpl.rotation.x = Math.PI;
+            const preBox = new T.Box3().setFromObject(tpl);
+            const preDy = preBox.max.y - preBox.min.y;
+            const preDz = preBox.max.z - preBox.min.z;
+            const meshAlreadyYUp = isFinite(preDy) && isFinite(preDz) && preDy > preDz * 1.35;
+            if (!meshAlreadyYUp) {
+                const headB = findBone(tpl, ['head', 'mixamorighead', 'ccbasehead', 'neck', 'neck01', 'mixamorigneck']);
+                const baseB = findBone(tpl, ['hips', 'pelvis', 'mixamorighips', 'ccbasepelvis', 'leftfoot', 'footl', 'mixamorigleftfoot']);
+                if (headB && baseB) {
+                    const hp = headB.getWorldPosition(new T.Vector3());
+                    const bp = baseB.getWorldPosition(new T.Vector3());
+                    const dy = hp.y - bp.y;
+                    const dz = hp.z - bp.z;
+                    if (Math.abs(dz) > Math.abs(dy)) {
+                        tpl.rotation.x = dz > 0 ? -Math.PI / 2 : Math.PI / 2;
+                    } else if (dy < 0) {
+                        tpl.rotation.x = Math.PI;
+                    }
+                } else {
+                    tpl.rotation.x = -Math.PI / 2;
                 }
-            } else {
-                tpl.rotation.x = -Math.PI / 2;
             }
         }
         tpl.updateMatrixWorld(true);
@@ -2630,16 +2636,20 @@
         });
         obj.updateMatrixWorld(true);
         if (!isMmd) {
-            const headB = findBone(obj, ['head', 'mixamorighead', 'ccbasehead', 'neck', 'neck01', 'mixamorigneck']);
-            const baseB = findBone(obj, ['hips', 'pelvis', 'mixamorighips', 'ccbasepelvis', 'leftfoot', 'footl', 'mixamorigleftfoot']);
-            if (headB && baseB) {
-                const hp = headB.getWorldPosition(new T.Vector3());
-                const bp = baseB.getWorldPosition(new T.Vector3());
-                const dy = hp.y - bp.y, dz = hp.z - bp.z;
-                if (Math.abs(dz) > Math.abs(dy)) obj.rotation.x = dz > 0 ? -Math.PI / 2 : Math.PI / 2;
-                else if (dy < 0) obj.rotation.x = Math.PI;
-            } else {
-                obj.rotation.x = -Math.PI / 2;
+            const preBox = new T.Box3().setFromObject(obj);
+            const preDy = preBox.max.y - preBox.min.y, preDz = preBox.max.z - preBox.min.z;
+            if (!(isFinite(preDy) && isFinite(preDz) && preDy > preDz * 1.35)) {
+                const headB = findBone(obj, ['head', 'mixamorighead', 'ccbasehead', 'neck', 'neck01', 'mixamorigneck']);
+                const baseB = findBone(obj, ['hips', 'pelvis', 'mixamorighips', 'ccbasepelvis', 'leftfoot', 'footl', 'mixamorigleftfoot']);
+                if (headB && baseB) {
+                    const hp = headB.getWorldPosition(new T.Vector3());
+                    const bp = baseB.getWorldPosition(new T.Vector3());
+                    const dy = hp.y - bp.y, dz = hp.z - bp.z;
+                    if (Math.abs(dz) > Math.abs(dy)) obj.rotation.x = dz > 0 ? -Math.PI / 2 : Math.PI / 2;
+                    else if (dy < 0) obj.rotation.x = Math.PI;
+                } else {
+                    obj.rotation.x = -Math.PI / 2;
+                }
             }
         }
         obj.updateMatrixWorld(true);
