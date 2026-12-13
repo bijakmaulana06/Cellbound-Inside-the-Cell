@@ -1669,12 +1669,15 @@
       if (window.hideDevPortraitStage) window.hideDevPortraitStage();
       devCam = null;
       if (!MP || !MP.spec) P.visible = true;
+      const returnPhase = (fromHud && phase === 'spectate') ? 'spectate' : 'explore';
       phase = fromHud ? 'panel' : 'intro';
-      card(`<div class="card-head"><h2>Pilih Penjelajah</h2><span class="cb-badge">MISI 01 · 13 ORGANEL</span></div><p style="margin-top:0">Pilih karakter 3D untuk menjelajahi dunia sel.</p><div class="char-grid" id="char-grid"><div style="grid-column:1/-1;padding:16px;text-align:center;color:var(--mut);font-size:13.5px">Memuat daftar karakter…</div></div><div class="row"><button class="alt" id="join">Gabung Kelas</button><button id="go" style="margin-left:auto">${fromHud ? 'Lanjut Main' : 'Mulai Misi'}</button></div><div class="cb-card-foot"><a class="cb-nav-btn is-back" href="/" data-nav-label="Kembali ke Layar Utama…">${ICO_BACK_SVG}<span>Layar Utama</span></a><button type="button" class="cb-nav-btn" id="open-devs">${ICO_DEV_SVG}<span>Profil Pengembang</span></button></div>`, 'charsel');
+      const joinBtnHtml = MP ? '' : '<button class="alt" id="join">Gabung Kelas</button>';
+      const goLabel = fromHud ? (returnPhase === 'spectate' ? 'Pakai Karakter' : 'Lanjut Main') : 'Mulai Misi';
+      card(`<div class="card-head"><h2>Pilih Penjelajah</h2><span class="cb-badge">MISI 01 · 13 ORGANEL</span></div><p style="margin-top:0">Pilih karakter 3D untuk menjelajahi dunia sel.</p><div class="char-grid" id="char-grid"><div style="grid-column:1/-1;padding:16px;text-align:center;color:var(--mut);font-size:13.5px">Memuat daftar karakter…</div></div><div class="row">${joinBtnHtml}<button id="go" style="margin-left:auto">${goLabel}</button></div><div class="cb-card-foot"><a class="cb-nav-btn is-back" href="/" data-nav-label="Kembali ke Layar Utama…">${ICO_BACK_SVG}<span>Layar Utama</span></a><button type="button" class="cb-nav-btn" id="open-devs">${ICO_DEV_SVG}<span>Profil Pengembang</span></button></div>`, 'charsel');
       $('go').onclick = () => {
         close();
-        phase = 'explore';
-        if (!fromHud && typeof window.playZone1Opening === 'function') window.playZone1Opening();
+        phase = (window.mpIsWaiting && window.mpIsWaiting()) ? 'spectate' : returnPhase;
+        if (!fromHud && phase === 'explore' && typeof window.playZone1Opening === 'function') window.playZone1Opening();
       };
       if ($('open-devs')) $('open-devs').onclick = () => window.openDevMenu(fromHud);
       if ($('join')) $('join').onclick = () => { if (window.openJoinMenu) window.openJoinMenu(); else if (_joinFn) _joinFn(); };
@@ -1682,7 +1685,9 @@
       if (window.renderCharPicker) window.renderCharPicker(!!fromHud);
     };
     window.openCharMenu(false);
-    $('hud-switch').onclick = () => { if (phase === 'explore') window.openCharMenu(true) };
+    $('hud-switch').onclick = () => {
+      if (phase === 'explore' || (phase === 'spectate' && (!MP || !MP.spec))) window.openCharMenu(true);
+    };
     setTimeout(() => {
       _joinFn = $('join') && $('join').onclick;
       _z2Fn = $('z2s') && $('z2s').onclick;

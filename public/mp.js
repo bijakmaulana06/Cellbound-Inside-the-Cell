@@ -114,6 +114,7 @@ function drawWaitUI(L){
  if($('sp-all'))$('sp-all').onclick=()=>setFollow(null);
 }
 window.mpIsFreeSpec=()=>!SPEC&&!!WAIT_MODE&&followId===null;
+window.mpIsWaiting=()=>!SPEC&&!!WAIT_MODE;
 function enterWaitSpectator(mode){
  WAIT_MODE=mode;
  target=null;
