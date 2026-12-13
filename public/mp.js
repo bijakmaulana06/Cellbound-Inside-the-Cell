@@ -189,14 +189,15 @@ function drawSpecHud(L){
 function spectateCard(msg){const qs=new URLSearchParams(location.search);const pre=(qs.get('kode')||sessionStorage.cbCode||'').toUpperCase();
  card(`<div class="card-head"><h2>Pantau Siswa di 3D</h2><span class="cb-badge">MODE SPECTATOR GURU</span></div><p>Masukkan kode kelas dari Dashboard Guru untuk melihat &amp; mengikuti pergerakan siswa secara langsung.</p>${msg?`<div class="fact" style="border-color:var(--state-danger);background:var(--state-danger-bg)"><span>${esc(msg)}</span></div>`:''}<input id="scd" placeholder="KODE KELAS" maxlength="6" style="text-transform:uppercase" value="${esc(pre)}"><div class="row"><a class="cb-nav-btn is-back" href="/guru" data-nav-label="Membuka Ruang Kendali Guru…">${ICO_BK}<span>Dashboard Guru</span></a><button id="sgo" style="margin-left:auto">Masuk Spectator</button></div><div class="cb-card-foot"><a class="cb-nav-btn is-back" href="/" data-nav-label="Kembali ke Layar Utama…">${ICO_BK}<span>Layar Utama</span></a></div>`);
  $('sgo').onclick=()=>{const c=$('scd').value.trim().toUpperCase();if(!c){spectateCard('Isi kode kelas terlebih dahulu.');return}connectSpectator(c)}}
-function connectSpectator(code,wantFollow=null){
+ let _leaving=false;addEventListener('beforeunload',()=>{_leaving=true});
+ function connectSpectator(code,wantFollow=null){
  if(!/^https?:$/.test(location.protocol)){spectateCard('Mode spectator butuh server (npm start / npx wrangler dev).');return}
  const wsUrl=window.CB_WS_URL||new URLSearchParams(location.search).get('ws')||((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
  try{WS=new WebSocket(wsUrl)}catch(e){spectateCard('Tidak bisa terhubung ke server.');return}
  WS.onopen=()=>send({t:'spectate',code});
  WS.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}if(d.t==='spectating'&&wantFollow)followId=+wantFollow;onMsg(d)};
  WS.onerror=()=>{if(!MP)spectateCard('Tidak bisa terhubung ke server.')};
- WS.onclose=()=>{if(MP){MP=null;SPEC=false;spHud.style.display=spBar.style.display='none';toast('Koneksi spectator terputus. Muat ulang halaman untuk menghubungkan lagi.',true,8000)}}}
+ WS.onclose=()=>{if(MP){MP=null;SPEC=false;spHud.style.display=spBar.style.display='none';if(!_leaving)toast('Koneksi terputus.',false,2800)}}}
 function joinCard(msg){const qs=new URLSearchParams(location.search);
  card(`<div class="card-head"><h2>Gabung Kelas</h2><span class="cb-badge amber">MODE KELAS</span></div><p>Masukkan nama dan kode kelas dari guru.</p>${msg?`<div class="fact" style="border-color:var(--state-danger);background:var(--state-danger-bg)"><span>${esc(msg)}</span></div>`:''}<input id="nm" placeholder="Nama kamu" maxlength="16" value="${esc(myName)}"><input id="cd" placeholder="KODE KELAS" maxlength="6" style="text-transform:uppercase" value="${esc((qs.get('kode')||'').toUpperCase())}"><div class="row"><button class="cb-nav-btn is-back" id="bk" type="button">${ICO_BK}<span>Pilih Penjelajah</span></button><button id="jg" style="margin-left:auto">Gabung Kelas</button></div><div class="cb-card-foot"><a class="cb-nav-btn is-back" href="/" data-nav-label="Kembali ke Layar Utama…">${ICO_BK}<span>Layar Utama</span></a></div>`);
  $('bk').onclick=()=>{if(window.openCharMenu)window.openCharMenu(false);else location.reload()};
@@ -208,7 +209,7 @@ function connect(name,code){
  WS.onopen=()=>{const ci=window.getActiveCharInfo?window.getActiveCharInfo():null;send({t:'join',name,code,charId:(ci&&ci.id)||'cellcy-default'})};
  WS.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return}onMsg(d)};
  WS.onerror=()=>{if(!MP)joinCard('Tidak bisa terhubung ke server.')};
- WS.onclose=()=>{if(MP){MP=null;WAIT_MODE=null;waitBanner.style.display=spBar.style.display=bd.style.display=eb.style.display='none';toast('Koneksi ke server terputus. Muat ulang halaman untuk bergabung lagi.',true,8000)}}}
+ WS.onclose=()=>{if(MP){MP=null;WAIT_MODE=null;waitBanner.style.display=spBar.style.display=bd.style.display=eb.style.display='none';if(!_leaving)toast('Koneksi kelas terputus.',false,2800)}}}
 let me=null;
 function onMsg(d){switch(d.t){
  case 'err':if(SPEC&&MP){toast(d.m,true,3600);break}SPEC||location.pathname==='/spectator'?spectateCard(d.m):joinCard(d.m);break;
