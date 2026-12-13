@@ -2662,12 +2662,20 @@
 
     function ensurePeerTemplate(charId) {
         if (!charId || peerTplCache.has(charId) || peerTplLoading.has(charId)) return;
-        const charDef = charCatalog.find(c => c.id === charId);
-        if (!charDef || charDef.type !== 'glb' || !gltfLoader) return;
+        let charDef = charCatalog.find(c => c.id === charId);
+        if (!charDef && charId === 'cellcy-default') charDef = DEFAULT_CHAR;
+        if (!charDef || !gltfLoader) return;
+        // Jika cellcy-default di desktop bertipe FBX, pakai Cellcy.glb (1.3 MB) agar peer cepat dimuat
+        const loadDef = (charDef.type === 'glb')
+            ? charDef
+            : (charDef.id === 'cellcy-default'
+                ? { id: 'cellcy-default', name: 'Cellcy', type: 'glb', format: 'GLB', url: 'models/Cellcy.glb', chibi: true, builtin: true }
+                : null);
+        if (!loadDef) return;
         const p = new Promise(resolve => {
-            gltfLoader.load(charDef.url, gltf => {
+            gltfLoader.load(loadDef.url, gltf => {
                 try {
-                    const entry = normalizePeerModel(gltf.scene || gltf.scenes[0], charDef, gltf.animations);
+                    const entry = normalizePeerModel(gltf.scene || gltf.scenes[0], loadDef, gltf.animations);
                     peerTplCache.set(charId, entry);
                     if (window.mpRefreshPeers) window.mpRefreshPeers(charId);
                 } catch (err) { console.warn('Gagal normalisasi peer GLB:', charId, err); }

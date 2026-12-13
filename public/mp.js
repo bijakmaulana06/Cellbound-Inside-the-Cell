@@ -37,7 +37,9 @@ html.cb-mobile #emo button{min-height:32px;padding:4px 8px;font-size:14px}
 html.cb-mobile #spec-hud{left:calc(10px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px));width:min(240px,42vw);padding:8px 10px;font-size:11.5px}
 html.cb-mobile #spec-bar{bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:5px 10px;font-size:11.5px;gap:6px}`;document.head.appendChild(spCss);
 const spHud=document.createElement('div');spHud.id='spec-hud';document.body.appendChild(spHud);
+spHud.addEventListener('pointerdown',e=>e.stopPropagation());
 const spBar=document.createElement('div');spBar.id='spec-bar';document.body.appendChild(spBar);
+spBar.addEventListener('pointerdown',e=>e.stopPropagation());
 const waitBanner=document.createElement('div');waitBanner.id='mp-wait';document.body.appendChild(waitBanner);
 const bd=document.createElement('div');bd.id='mp-board';bd.className='hud';bd.style.cssText='left:auto;right:12px;display:none;max-width:215px';document.body.appendChild(bd);
 const eb=document.createElement('div');eb.id='emo';eb.innerHTML=EM.map((e,i)=>`<button data-i="${i}">${e}</button>`).join('');document.body.appendChild(eb);
