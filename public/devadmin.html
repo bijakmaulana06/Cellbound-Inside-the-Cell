@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>CELLBOUND · Admin Foto Pengembang</title>
+  <title>CELLBOUND · Admin Profil Pengembang</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -18,9 +18,9 @@
       font-family: var(--font-sans);
     }
     .shell {
-      max-width: 1120px;
+      max-width: 1200px;
       margin: 0 auto;
-      padding: max(22px, env(safe-area-inset-top)) 20px max(34px, env(safe-area-inset-bottom));
+      padding: max(22px, env(safe-area-inset-top)) 20px max(38px, env(safe-area-inset-bottom));
     }
     .top {
       display: flex;
@@ -49,11 +49,11 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 18px;
     }
     .dev-card {
-      padding: 16px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -63,67 +63,105 @@
       border-color: var(--accent-orchid, #ff73f1);
       transform: translateY(-2px);
     }
+    .card-top {
+      display: grid;
+      grid-template-columns: 108px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
     .preview {
       position: relative;
-      width: 100%;
+      width: 108px;
       aspect-ratio: 3 / 4;
-      border-radius: 16px;
+      border-radius: 14px;
       overflow: hidden;
       background: rgba(10, 12, 34, .65);
-      border: 1px solid rgba(255, 255, 255, .12);
+      border: 1px solid rgba(255, 255, 255, .14);
       display: flex;
       align-items: center;
       justify-content: center;
+      cursor: pointer;
     }
     .preview img {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      object-position: center 22%;
       display: none;
     }
     .preview.has-img img { display: block; }
     .preview.has-img .ini { display: none; }
     .ini {
       font-family: var(--font-display);
-      font-size: 42px;
+      font-size: 32px;
       font-weight: 800;
       color: var(--accent-peach, #ffb37b);
       letter-spacing: .04em;
       user-select: none;
     }
-    .meta strong {
+    .fields {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .fld label {
       display: block;
       font-family: var(--font-display);
-      font-size: 16px;
+      font-size: 11px;
       font-weight: 700;
-      color: var(--ink-primary);
-    }
-    .meta span {
-      display: block;
-      margin-top: 2px;
-      font-size: 12.5px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
       color: var(--ink-secondary);
-      line-height: 1.4;
+      margin-bottom: 4px;
+    }
+    .fld input,
+    .fld textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 11px;
+      border-radius: 11px;
+      background: rgba(10, 12, 34, .62);
+      border: 1px solid rgba(255, 255, 255, .14);
+      color: var(--ink-primary);
+      font: 500 13.5px/1.45 var(--font-sans);
+      outline: none;
+      transition: border-color .16s;
+    }
+    .fld input:focus,
+    .fld textarea:focus {
+      border-color: rgba(255, 168, 240, .65);
+    }
+    .fld textarea {
+      resize: vertical;
+      min-height: 92px;
+    }
+    .photo-btns {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .photo-btns button {
+      flex: 1;
+      min-height: 30px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+      justify-content: center;
     }
     .actions {
       display: flex;
-      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
       margin-top: auto;
     }
-    .actions button {
-      flex: 1;
+    .actions .save-btn {
       min-height: 36px;
-      padding: 7px 10px;
-      font-size: 12.5px;
-      justify-content: center;
-    }
-    .actions .del-btn {
-      flex: 0 0 auto;
-      padding: 7px 12px;
+      padding: 7px 16px;
+      font-size: 13px;
     }
     .status {
       font-size: 12px;
-      min-height: 16px;
       color: var(--ink-secondary);
     }
     .status.ok { color: #7ff7e4; }
@@ -135,8 +173,8 @@
   <main class="shell">
     <header class="top">
       <div>
-        <h1>Admin Foto Pengembang</h1>
-        <p class="top-sub">Unggah atau tarik foto (.jpg, .png, .webp) langsung ke kartu anggota tim. Perubahan langsung tampil di halaman Profil Pengembang.</p>
+        <h1>Admin Profil Pengembang</h1>
+        <p class="top-sub">Atur foto, nama, peran, dan biografi lengkap masing-masing anggota. Perubahan langsung tampil di /pengembang.</p>
       </div>
       <div class="top-links">
         <a class="cb-nav-btn" href="/pengembang"><span>Lihat Profil Pengembang</span></a>
@@ -161,7 +199,7 @@
           const img = new Image();
           img.onload = () => {
             URL.revokeObjectURL(url);
-            const maxDim = 960;
+            const maxDim = 1080;
             let w = img.naturalWidth || img.width;
             let h = img.naturalHeight || img.height;
             if (w > maxDim || h > maxDim) {
@@ -203,48 +241,85 @@
         const card = document.createElement('article');
         card.className = 'cb-panel dev-card';
         card.innerHTML = `
-          <div class="preview" id="pv-${d.id}">
-            <img id="img-${d.id}" alt="Foto ${esc(d.name)}">
-            <div class="ini">${esc(initials(d.name))}</div>
+          <div class="card-top">
+            <div>
+              <div class="preview" id="pv-${d.id}" title="Klik atau tarik gambar ke sini">
+                <img id="img-${d.id}" alt="Foto ${esc(d.name)}">
+                <div class="ini" id="ini-${d.id}">${esc(initials(d.name))}</div>
+              </div>
+              <input type="file" accept="image/*" id="fi-${d.id}">
+              <div class="photo-btns">
+                <button type="button" class="cb-btn cb-btn-ghost" id="up-${d.id}">Foto</button>
+                <button type="button" class="cb-btn cb-btn-ghost" id="dl-${d.id}" disabled>Hapus</button>
+              </div>
+            </div>
+            <div class="fields">
+              <div class="fld">
+                <label for="nm-${d.id}">#${idx + 1} Nama</label>
+                <input id="nm-${d.id}" maxlength="80" value="${esc(d.name)}">
+              </div>
+              <div class="fld">
+                <label for="rl-${d.id}">Peran / Role</label>
+                <input id="rl-${d.id}" maxlength="120" value="${esc(d.role)}">
+              </div>
+              <div class="fld">
+                <label for="bd-${d.id}">Label Singkat</label>
+                <input id="bd-${d.id}" maxlength="32" value="${esc(d.badge || '')}">
+              </div>
+            </div>
           </div>
-          <div class="meta">
-            <strong>${idx + 1}. ${esc(d.name)}</strong>
-            <span>${esc(d.role)}</span>
+          <div class="fld">
+            <label for="bio-${d.id}">Biografi / Informasi Panjang</label>
+            <textarea id="bio-${d.id}" maxlength="2000" placeholder="Tulis biografi, kontribusi, atau catatan anggota ini...">${esc(d.info || '')}</textarea>
           </div>
-          <div class="status" id="st-${d.id}"></div>
           <div class="actions">
-            <input type="file" accept="image/*" id="fi-${d.id}">
-            <button type="button" class="cb-btn" id="up-${d.id}">Pilih Foto</button>
-            <button type="button" class="cb-btn cb-btn-ghost del-btn" id="dl-${d.id}" disabled>Hapus</button>
+            <div class="status" id="st-${d.id}"></div>
+            <button type="button" class="cb-btn save-btn" id="sv-${d.id}">Simpan Profil</button>
           </div>
         `;
         grid.appendChild(card);
 
         const pv = card.querySelector(`#pv-${d.id}`);
         const imgEl = card.querySelector(`#img-${d.id}`);
+        const iniEl = card.querySelector(`#ini-${d.id}`);
         const stEl = card.querySelector(`#st-${d.id}`);
         const fi = card.querySelector(`#fi-${d.id}`);
         const upBtn = card.querySelector(`#up-${d.id}`);
         const dlBtn = card.querySelector(`#dl-${d.id}`);
+        const nmIn = card.querySelector(`#nm-${d.id}`);
+        const rlIn = card.querySelector(`#rl-${d.id}`);
+        const bdIn = card.querySelector(`#bd-${d.id}`);
+        const bioIn = card.querySelector(`#bio-${d.id}`);
+        const svBtn = card.querySelector(`#sv-${d.id}`);
 
         function setPhoto(url) {
           if (url) {
             imgEl.src = url;
             pv.classList.add('has-img');
-            upBtn.textContent = 'Ganti Foto';
+            upBtn.textContent = 'Ganti';
             dlBtn.disabled = false;
           } else {
             imgEl.removeAttribute('src');
             pv.classList.remove('has-img');
-            upBtn.textContent = 'Pilih Foto';
+            upBtn.textContent = 'Foto';
             dlBtn.disabled = true;
           }
+        }
+
+        function setProfile(ov) {
+          if (!ov) return;
+          if (ov.name) { nmIn.value = ov.name; iniEl.textContent = initials(ov.name); }
+          if (ov.role) rlIn.value = ov.role;
+          if (ov.badge) bdIn.value = ov.badge;
+          if (typeof ov.info === 'string') bioIn.value = ov.info;
         }
 
         function setStatus(txt, cls = '') {
           stEl.textContent = txt;
           stEl.className = 'status' + (cls ? ' ' + cls : '');
         }
+
+        nmIn.addEventListener('input', () => { iniEl.textContent = initials(nmIn.value); });
 
         async function uploadFile(file) {
           if (!file || !file.type.startsWith('image/')) {
@@ -274,6 +349,31 @@
           }
         }
 
+        svBtn.onclick = async () => {
+          svBtn.disabled = true;
+          setStatus('Menyimpan profil…');
+          try {
+            const resp = await fetch('/api/dev-profiles/' + encodeURIComponent(d.id), {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                name: nmIn.value.trim(),
+                role: rlIn.value.trim(),
+                badge: bdIn.value.trim(),
+                info: bioIn.value.trim(),
+              }),
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data.ok) throw new Error(data.error || 'Gagal menyimpan');
+            setStatus('Profil tersimpan.', 'ok');
+          } catch (err) {
+            setStatus(err.message || 'Gagal menyimpan profil.', 'err');
+          } finally {
+            svBtn.disabled = false;
+          }
+        };
+
+        pv.onclick = () => fi.click();
         upBtn.onclick = () => fi.click();
         fi.onchange = () => { if (fi.files && fi.files[0]) uploadFile(fi.files[0]); };
 
@@ -301,16 +401,20 @@
           if (file) uploadFile(file);
         });
 
-        cards.set(d.id, { setPhoto, setStatus });
+        cards.set(d.id, { setPhoto, setProfile });
       });
 
-      fetch('/api/dev-photos', { cache: 'no-store' })
+      fetch('/api/dev-profiles', { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
-          if (!data || !data.photos) return;
-          for (const [id, url] of Object.entries(data.photos)) {
+          if (!data) return;
+          for (const [id, url] of Object.entries(data.photos || {})) {
             const c = cards.get(id);
             if (c) c.setPhoto(url);
+          }
+          for (const [id, ov] of Object.entries(data.profiles || {})) {
+            const c = cards.get(id);
+            if (c) c.setProfile(ov);
           }
         })
         .catch(() => {});

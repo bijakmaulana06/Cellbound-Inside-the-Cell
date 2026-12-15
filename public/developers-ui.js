@@ -1,4 +1,4 @@
-// CELLBOUND · Profil Pengembang (persis gaya Pilih Penjelajah + Potret Bersih di Ruang 3D)
+// CELLBOUND · Profil Pengembang (50/50 Split Editorial: Kiri Roster Blur-Faded, Kanan Full-Bleed Foto + Bio Fade-Up)
 (() => {
   const esc = (s) =>
     String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -41,62 +41,57 @@
       cleanupKey = null;
     }
 
-    // 1. Render panel kiri memakai struktur & kelas yang 100% sama dengan Pilih Penjelajah
-    const gridHtml = devs
-      .map((d, i) => {
-        const ini = esc(initials(d.name));
-        const photoHtml = d.photo
-          ? `<img src="${esc(d.photo)}" alt="${esc(d.name)}" onerror="this.remove();this.parentNode.textContent='${ini}'">`
-          : ini;
-        return (
-          `<button type="button" class="char-item${i === 0 ? ' sel' : ''}" data-idx="${i}">` +
-          `<div class="char-ico" style="font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--accent-cyan)">${photoHtml}</div>` +
-          `<div class="char-name">${esc(d.name)}</div>` +
-          `<span class="char-badge${d.amber ? ' mmd' : ''}">${esc(d.badge || 'TIM')}</span>` +
-          `</button>`
-        );
-      })
-      .join('');
-
     const ICO_BACK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/><path d="M9 12h10"/></svg>`;
     const ICO_CHAR = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>`;
 
+    const tileHtml = (d, i) => {
+      const hasP = !!d.photo;
+      const bgStyle = hasP ? `style="background-image:url('${esc(d.photo)}')"` : '';
+      return (
+        `<button type="button" class="dev-tile${i === 0 ? ' sel' : ''}${hasP ? ' has-photo' : ''}" data-idx="${i}">` +
+        `<span class="dev-tile-bg" ${bgStyle}></span>` +
+        `<div class="dev-tile-top">` +
+        `<span class="dev-tile-num">${String(i + 1).padStart(2, '0')}</span>` +
+        `<span class="dev-tile-badge${d.amber ? ' amber' : ''}">${esc(d.badge || 'TIM')}</span>` +
+        `</div>` +
+        `<div class="dev-tile-name">${esc(d.name)}</div>` +
+        `<div class="dev-tile-role">${esc(d.role)}</div>` +
+        `</button>`
+      );
+    };
+
     opts.cardFn(
       `<div class="card-head"><h2>Profil Pengembang</h2><span class="cb-badge cb-num" id="dev-count">01 / ${String(devs.length).padStart(2, '0')}</span></div>` +
-        `<p style="margin-top:0">Pilih anggota tim untuk melihat profil dan perannya dalam membangun dunia sel 3D.</p>` +
-        `<div class="char-grid" id="dev-grid">${gridHtml}</div>` +
-        `<div class="dev-detail-box" id="dev-detail">` +
-        `<div class="dev-detail-head"><strong class="dev-detail-name" id="dev-d-name"></strong></div>` +
-        `<span class="dev-detail-role" id="dev-d-role"></span>` +
-        `<p class="dev-detail-info" id="dev-d-info"></p>` +
-        `<div class="dev-detail-links" id="dev-d-links"></div>` +
-        `</div>` +
-        `<div class="cb-card-foot">` +
+        `<p class="dev-roster-sub">Pilih anggota tim untuk melihat foto dan biografi lengkapnya.</p>` +
+        `<div class="dev-roster-grid" id="dev-grid">${devs.map(tileHtml).join('')}</div>` +
+        `<div class="dev-roster-foot">` +
         `<a class="cb-nav-btn is-back" href="/" data-nav-label="Kembali ke Layar Utama…">${ICO_BACK}<span>Layar Utama</span></a>` +
         `<button class="cb-nav-btn" id="dev-to-char" type="button">${ICO_CHAR}<span>Pilih Penjelajah</span></button>` +
         `</div>`,
-      'charsel'
+      'charsel dev-roster-panel'
     );
 
-    // 2. Siapkan 1 Bingkai Foto Potret bersih di ruang 3D kanan
+    // Kanan: full-bleed setengah halaman tanpa card, foto di atas + informasi biografi fade-up di bawah
     stageEl.innerHTML = `
-      <div class="dev-portrait-card" id="dev-p-card">
-        <img id="dev-p-img" src="" alt="Foto Pengembang">
-        <div class="dev-portrait-fallback" id="dev-p-fb">
-          <div class="dev-portrait-initials" id="dev-p-ini">CB</div>
+      <div class="dev-hero" id="dev-hero">
+        <img class="dev-hero-img" id="dev-p-img" alt="Foto Pengembang">
+        <div class="dev-hero-fallback" id="dev-p-fb">
+          <div class="dev-hero-ini" id="dev-p-ini">CB</div>
           <span>Belum ada foto</span>
         </div>
-        <div class="dev-portrait-caption">
-          <strong id="dev-p-name"></strong>
-          <span id="dev-p-role"></span>
+        <div class="dev-hero-info" id="dev-hero-info">
+          <span class="dev-hero-badge" id="dev-p-badge"></span>
+          <h2 class="dev-hero-name" id="dev-p-name"></h2>
+          <div class="dev-hero-role" id="dev-p-role"></div>
+          <p class="dev-hero-bio" id="dev-p-bio"></p>
+          <div class="dev-detail-links" id="dev-d-links"></div>
         </div>
       </div>
     `;
 
-    const pCard = document.getElementById('dev-p-card');
     const pImg = document.getElementById('dev-p-img');
     const pFb = document.getElementById('dev-p-fb');
-    const detailBox = document.getElementById('dev-detail');
+    const heroInfo = document.getElementById('dev-hero-info');
 
     pImg.addEventListener('error', () => {
       pImg.style.display = 'none';
@@ -107,25 +102,27 @@
       pFb.classList.remove('is-shown');
     });
 
-    if (!reduce && pCard) {
-      pCard.addEventListener('pointermove', (e) => {
-        const r = pCard.getBoundingClientRect();
-        const dx = ((e.clientX - r.left) / r.width - 0.5) * 5;
-        const dy = ((e.clientY - r.top) / r.height - 0.5) * -5;
-        pCard.style.transform = `perspective(900px) rotateY(${dx.toFixed(2)}deg) rotateX(${dy.toFixed(2)}deg)`;
-      });
-      pCard.addEventListener('pointerleave', () => {
-        pCard.style.transform = '';
-      });
-    }
-
     let currentIdx = -1;
-    const buttons = [...document.querySelectorAll('#dev-grid .char-item')];
+    const buttons = [...document.querySelectorAll('#dev-grid .dev-tile')];
+
+    function syncTile(i) {
+      const d = devs[i];
+      const btn = buttons[i];
+      if (!btn || !d) return;
+      btn.classList.toggle('has-photo', !!d.photo);
+      const bg = btn.querySelector('.dev-tile-bg');
+      if (bg) bg.style.backgroundImage = d.photo ? `url('${d.photo}')` : '';
+      const nm = btn.querySelector('.dev-tile-name');
+      if (nm) nm.textContent = d.name;
+      const rl = btn.querySelector('.dev-tile-role');
+      if (rl) rl.textContent = d.role;
+      const bd = btn.querySelector('.dev-tile-badge');
+      if (bd) bd.textContent = d.badge || 'TIM';
+    }
 
     function select(idx, immediate = false) {
       const next = ((idx % devs.length) + devs.length) % devs.length;
       if (next === currentIdx && !immediate) return;
-      const dir = currentIdx < 0 ? 0 : next > currentIdx ? 1 : -1;
       currentIdx = next;
       const d = devs[currentIdx];
 
@@ -138,11 +135,32 @@
       const cnt = document.getElementById('dev-count');
       if (cnt) cnt.textContent = `${String(currentIdx + 1).padStart(2, '0')} / ${String(devs.length).padStart(2, '0')}`;
 
-      document.getElementById('dev-d-name').textContent = d.name;
-      const rEl = document.getElementById('dev-d-role');
-      rEl.textContent = d.role;
-      rEl.className = 'dev-detail-role' + (d.amber ? ' amber' : '');
-      document.getElementById('dev-d-info').textContent = d.info || '';
+      document.getElementById('dev-p-ini').textContent = initials(d.name);
+      if (d.photo) {
+        pImg.style.display = 'block';
+        pFb.classList.remove('is-shown');
+        pImg.src = d.photo;
+      } else {
+        pImg.removeAttribute('src');
+        pImg.style.display = 'none';
+        pFb.classList.add('is-shown');
+      }
+      pImg.alt = 'Foto ' + d.name;
+
+      const bEl = document.getElementById('dev-p-badge');
+      bEl.textContent = d.badge || 'TIM';
+      bEl.className = 'dev-hero-badge' + (d.amber ? ' amber' : '');
+      document.getElementById('dev-p-name').textContent = d.name;
+      document.getElementById('dev-p-role').textContent = d.role;
+
+      const bioEl = document.getElementById('dev-p-bio');
+      if (d.info && d.info.trim()) {
+        bioEl.textContent = d.info.trim();
+        bioEl.className = 'dev-hero-bio';
+      } else {
+        bioEl.textContent = 'Biografi belum diisi.';
+        bioEl.className = 'dev-hero-bio empty';
+      }
 
       const linksWrap = document.getElementById('dev-d-links');
       linksWrap.innerHTML = '';
@@ -163,35 +181,13 @@
         linksWrap.style.display = 'none';
       }
 
-      pCard.classList.toggle('amber', !!d.amber);
-      document.getElementById('dev-p-ini').textContent = initials(d.name);
-      if (d.photo) {
-        pImg.style.display = 'block';
-        pFb.classList.remove('is-shown');
-        pImg.src = d.photo;
-      } else {
-        pImg.removeAttribute('src');
-        pImg.style.display = 'none';
-        pFb.classList.add('is-shown');
-      }
-      pImg.alt = 'Foto ' + d.name;
-      document.getElementById('dev-p-name').textContent = d.name;
-      document.getElementById('dev-p-role').textContent = d.role;
-
-      if (!immediate && !reduce && typeof pCard.animate === 'function') {
-        pCard.animate(
+      if (!immediate && !reduce && typeof heroInfo.animate === 'function') {
+        heroInfo.animate(
           [
-            { opacity: 0.35, transform: `translateX(${dir * 18}px) scale(0.96)` },
-            { opacity: 1, transform: 'translateX(0px) scale(1)' }
+            { opacity: 0.4, transform: 'translateY(12px)' },
+            { opacity: 1, transform: 'translateY(0)' }
           ],
-          { duration: 260, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', composite: 'replace' }
-        );
-        detailBox.animate(
-          [
-            { opacity: 0.45, transform: 'translateY(5px)' },
-            { opacity: 1, transform: 'translateY(0px)' }
-          ],
-          { duration: 220, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', composite: 'replace' }
+          { duration: 260, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
         );
       }
 
@@ -216,10 +212,10 @@
         if (typeof opts.onBackHome === 'function') opts.onBackHome();
         else if (window.cbNavigate) window.cbNavigate('/', 'Kembali ke Layar Utama…');
         else location.href = '/';
-      } else if (e.key === 'ArrowRight') {
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
         e.preventDefault();
         select(currentIdx + 1);
-      } else if (e.key === 'ArrowLeft') {
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
         e.preventDefault();
         select(currentIdx - 1);
       } else if (/^[1-9]$/.test(e.key)) {
@@ -234,39 +230,25 @@
       stageEl.classList.add('is-open');
     });
 
-    // Muat foto pengembang terbaru yang diatur dari /devadmin
-    fetch('/api/dev-photos', { cache: 'no-store' })
+    // Muat foto & data profil (nama, peran, biografi) terbaru dari /devadmin
+    fetch('/api/dev-profiles', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (!data || !data.photos) return;
-        let changed = false;
+        if (!data) return;
+        const photos = data.photos || {};
+        const profiles = data.profiles || {};
         devs.forEach((d, i) => {
-          const url = data.photos[d.id] || '';
-          if (url !== (d.photo || '')) {
-            d.photo = url;
-            changed = true;
-            const btn = buttons[i];
-            const ico = btn && btn.querySelector('.char-ico');
-            if (ico) {
-              const ini = esc(initials(d.name));
-              ico.innerHTML = url
-                ? `<img src="${esc(url)}" alt="${esc(d.name)}" onerror="this.remove();this.parentNode.textContent='${ini}'">`
-                : ini;
-            }
+          if (photos[d.id] !== undefined) d.photo = photos[d.id] || '';
+          const ov = profiles[d.id];
+          if (ov && typeof ov === 'object') {
+            if (ov.name) d.name = ov.name;
+            if (ov.role) d.role = ov.role;
+            if (ov.badge) d.badge = ov.badge;
+            if (typeof ov.info === 'string') d.info = ov.info;
           }
+          syncTile(i);
         });
-        if (changed && currentIdx >= 0) {
-          const cur = devs[currentIdx];
-          if (cur && cur.photo) {
-            pImg.style.display = 'block';
-            pFb.classList.remove('is-shown');
-            pImg.src = cur.photo;
-          } else {
-            pImg.removeAttribute('src');
-            pImg.style.display = 'none';
-            pFb.classList.add('is-shown');
-          }
-        }
+        if (currentIdx >= 0) select(currentIdx, true);
       })
       .catch(() => {});
   };

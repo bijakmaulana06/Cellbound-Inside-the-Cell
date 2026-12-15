@@ -240,8 +240,21 @@ async function handleR2Asset(request, env, rawPath, { allowCaseFallback = true }
 
 const DEV_ID_RE = /^dev-[1-8]$/;
 const DEV_PHOTO_EXTS = ['.webp', '.jpg', '.jpeg', '.png'];
+const DEV_PROFILES_KEY = 'developers/profiles.json';
 
-async function handleDevPhotosList(env) {
+async function readDevProfilesR2(env) {
+  if (!env.MMD_BUCKET) return {};
+  try {
+    const obj = await env.MMD_BUCKET.get(DEV_PROFILES_KEY);
+    if (!obj) return {};
+    const parsed = await obj.json();
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+async function listDevPhotosR2(env) {
   const photos = {};
   if (env.MMD_BUCKET) {
     try {
@@ -258,11 +271,56 @@ async function handleDevPhotosList(env) {
       console.error('R2 dev-photos list error:', err);
     }
   }
-  return new Response(JSON.stringify({ photos }), {
+  return photos;
+}
+
+async function handleDevPhotosList(env) {
+  const [photos, profiles] = await Promise.all([listDevPhotosR2(env), readDevProfilesR2(env)]);
+  return new Response(JSON.stringify({ photos, profiles }), {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
     },
+  });
+}
+
+async function handleDevProfileSave(request, env, devId) {
+  if (!DEV_ID_RE.test(devId)) {
+    return new Response(JSON.stringify({ ok: false, error: 'ID pengembang tidak valid.' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    });
+  }
+  if (!env.MMD_BUCKET) {
+    return new Response(JSON.stringify({ ok: false, error: 'Penyimpanan R2 tidak aktif.' }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    });
+  }
+  let body;
+  try { body = await request.json(); } catch {
+    return new Response(JSON.stringify({ ok: false, error: 'Format JSON tidak valid.' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    });
+  }
+  const clean = (v, max) => String(v || '').trim().slice(0, max);
+  const profiles = await readDevProfilesR2(env);
+  const next = {
+    name: clean(body.name, 80),
+    role: clean(body.role, 120),
+    badge: clean(body.badge, 32),
+    info: clean(body.info, 2000),
+  };
+  profiles[devId] = next;
+  await env.MMD_BUCKET.put(DEV_PROFILES_KEY, JSON.stringify(profiles), {
+    httpMetadata: {
+      contentType: 'application/json; charset=utf-8',
+      cacheControl: 'no-store',
+    },
+  });
+  return new Response(JSON.stringify({ ok: true, id: devId, profile: next }), {
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
   });
 }
 
@@ -342,9 +400,13 @@ export default {
       return env.ASSETS.fetch(new Request(fallbackUrl.toString(), request));
     }
 
-    // 2b. API foto pengembang (/devadmin -> R2 developers/)
-    if (url.pathname === '/api/dev-photos' && request.method === 'GET') {
+    // 2b. API foto & profil pengembang (/devadmin -> R2 developers/)
+    if ((url.pathname === '/api/dev-photos' || url.pathname === '/api/dev-profiles') && request.method === 'GET') {
       return handleDevPhotosList(env);
+    }
+    if (url.pathname.startsWith('/api/dev-profiles/') && request.method === 'POST') {
+      const devId = decodeURIComponent(url.pathname.slice('/api/dev-profiles/'.length)).trim().toLowerCase();
+      return handleDevProfileSave(request, env, devId);
     }
     if (url.pathname.startsWith('/api/dev-photos/') && (request.method === 'POST' || request.method === 'DELETE')) {
       const devId = decodeURIComponent(url.pathname.slice('/api/dev-photos/'.length)).trim().toLowerCase();

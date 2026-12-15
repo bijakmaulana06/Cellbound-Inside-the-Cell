@@ -198,11 +198,19 @@ const srv = http.createServer((req, res) => {
     return res.end(JSON.stringify({ dir: 'public/models/mmd', characters }));
   }
 
-  // API foto pengembang (/devadmin -> public/developers/)
+  // API foto & profil pengembang (/devadmin -> public/developers/)
   const DEV_DIR = path.join(PUB, 'developers');
+  const DEV_PROFILES_FILE = path.join(DEV_DIR, 'profiles.json');
   const DEV_ID_RE = /^dev-[1-8]$/;
   const DEV_EXTS = ['.webp', '.jpg', '.jpeg', '.png'];
-  if (u === '/api/dev-photos' && req.method === 'GET') {
+  const readLocalProfiles = () => {
+    try {
+      if (!fs.existsSync(DEV_PROFILES_FILE)) return {};
+      const parsed = JSON.parse(fs.readFileSync(DEV_PROFILES_FILE, 'utf8'));
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch { return {}; }
+  };
+  if ((u === '/api/dev-photos' || u === '/api/dev-profiles') && req.method === 'GET') {
     const photos = {};
     if (fs.existsSync(DEV_DIR)) {
       for (const f of fs.readdirSync(DEV_DIR)) {
@@ -215,7 +223,38 @@ const srv = http.createServer((req, res) => {
       }
     }
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-    return res.end(JSON.stringify({ photos }));
+    return res.end(JSON.stringify({ photos, profiles: readLocalProfiles() }));
+  }
+  if (u.startsWith('/api/dev-profiles/') && req.method === 'POST') {
+    const devId = decodeURIComponent(u.slice('/api/dev-profiles/'.length)).trim().toLowerCase();
+    if (!DEV_ID_RE.test(devId)) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify({ ok: false, error: 'ID pengembang tidak valid.' }));
+    }
+    const chunks = [];
+    let total = 0;
+    req.on('data', (c) => { total += c.length; if (total <= 64 * 1024) chunks.push(c); });
+    req.on('end', () => {
+      let body;
+      try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({ ok: false, error: 'Format JSON tidak valid.' }));
+      }
+      if (!fs.existsSync(DEV_DIR)) fs.mkdirSync(DEV_DIR, { recursive: true });
+      const clean = (v, max) => String(v || '').trim().slice(0, max);
+      const profiles = readLocalProfiles();
+      const next = {
+        name: clean(body.name, 80),
+        role: clean(body.role, 120),
+        badge: clean(body.badge, 32),
+        info: clean(body.info, 2000),
+      };
+      profiles[devId] = next;
+      fs.writeFileSync(DEV_PROFILES_FILE, JSON.stringify(profiles, null, 2), 'utf8');
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true, id: devId, profile: next }));
+    });
+    return;
   }
   if (u.startsWith('/api/dev-photos/') && (req.method === 'POST' || req.method === 'DELETE')) {
     const devId = decodeURIComponent(u.slice('/api/dev-photos/'.length)).trim().toLowerCase();
