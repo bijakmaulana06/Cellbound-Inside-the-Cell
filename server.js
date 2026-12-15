@@ -100,7 +100,7 @@ function scanMmdDirectory() {
       type: 'glb',
       format: 'GLB',
       icon: '🎀',
-      url: 'models/Cellcy_Tpose_Draco.glb',
+      url: 'models/Cellcy_Tpose_Draco.glb?v=2',
       chibi: false,
       anime: true,
       builtin: true,
