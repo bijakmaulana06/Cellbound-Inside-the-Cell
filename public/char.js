@@ -169,10 +169,12 @@
         root.traverse(o => {
             if (!o.isBone) return;
             if (useFilter && !active.has(o)) return;
-            const n = norm(o.name);
+            const rawName = String(o.name || '');
+            const n = norm(rawName);
+            const nDedup = norm(rawName.replace(/_\d+$/, ''));
             if (!n) return;
-            if (!exact && list.includes(n)) exact = o;
-            else if (!suffix && list.some(w => w.length >= 4 && n.endsWith(w))) suffix = o;
+            if (!exact && (list.includes(n) || list.includes(nDedup))) exact = o;
+            else if (!suffix && list.some(w => w.length >= 4 && (n.endsWith(w) || nDedup.endsWith(w)))) suffix = o;
         });
         return exact || suffix;
     };
