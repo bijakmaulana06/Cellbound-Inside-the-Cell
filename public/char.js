@@ -737,6 +737,10 @@
                 const isCapeBone = /(cape|cloak|mantle)/i.test(bone.name);
                 const isBangBone = /(bang|front_hair|hair_front|sidelock_inner|midside_front)/i.test(bone.name);
                 const isSkirtBone = /skirt/i.test(bone.name);
+                const isHairBone = !isCapeBone && !isSkirtBone && /hair|ponytail|ahoge|sidelock|twintail/i.test(bone.name);
+                // Pangkal rambut (crown / belakang kepala) harus menempel rapat ke tengkorak agar tidak pernah terlihat gundul;
+                // hanya ujung rambut (tipFrac > 0.35) yang mengayun bebas dengan KawaiiPhysics!
+                const hairRootLock = isHairBone ? Math.pow(1 - tipFrac, 2) : 0;
                 pts.push({
                     pos: tipW.clone(),
                     prev: tipW.clone(),
@@ -746,21 +750,27 @@
                     isCape: isCapeBone,
                     isBang: isBangBone,
                     isSkirt: isSkirtBone,
+                    isHair: isHairBone,
+                    hairRootLock,
                     tipFrac,
                     // Rok lipit (skirt) lebih berat & kencang agar hanya berayun lembut tanpa terangkat tinggi saat berjalan/lari
                     stiffness: isSkirtBone
                         ? Math.max(.15, .28 - tipFrac * .12)
                         : (isBangBone
-                            ? Math.max(.11, .24 - tipFrac * .11)
-                            : (isCapeBone ? Math.max(.008, .030 - tipFrac * .022) : Math.max(.022, .078 - tipFrac * .056))),
+                            ? Math.max(.14, .30 - tipFrac * .14)
+                            : (isHairBone
+                                ? Math.max(.055, .32 * hairRootLock + .055)
+                                : (isCapeBone ? Math.max(.008, .030 - tipFrac * .022) : Math.max(.022, .078 - tipFrac * .056)))),
                     drag: isSkirtBone
                         ? clamp(.30 - tipFrac * .06, .22, .32)
                         : (isBangBone
-                            ? clamp(.30 - tipFrac * .06, .22, .32)
-                            : (isCapeBone ? clamp(.11 - tipFrac * .055, .05, .12) : clamp(.22 - tipFrac * .07, .145, .25))),
+                            ? clamp(.32 - tipFrac * .06, .24, .34)
+                            : (isHairBone
+                                ? clamp(.30 - tipFrac * .09, .18, .32)
+                                : (isCapeBone ? clamp(.11 - tipFrac * .055, .05, .12) : clamp(.22 - tipFrac * .07, .145, .25)))),
                     gravity: isSkirtBone
                         ? (.070 + tipFrac * .035)
-                        : (isBangBone ? .010 : (isCapeBone ? (.022 + tipFrac * .018) : (.026 + tipFrac * .018))),
+                        : (isBangBone ? .012 : (isHairBone ? (.042 + tipFrac * .026) : (isCapeBone ? (.022 + tipFrac * .018) : (.026 + tipFrac * .018)))),
                     cols: buildColliderList(tipW, worldLen)
                 });
 
@@ -773,9 +783,11 @@
                     maxAngle: isSkirtBone
                         ? clamp(.28 / Math.sqrt(chainLen), .09, .17)
                         : (isBangBone
-                            ? clamp(.22 / Math.sqrt(chainLen), .08, .15)
-                            : (isCapeBone ? clamp(1.25 / Math.sqrt(chainLen), .42, .68) : clamp(.86 / Math.sqrt(chainLen), .22, .46))),
-                    smoothRate: isSkirtBone ? 24 : (isBangBone ? 26 : (isCapeBone ? 22 : 18))
+                            ? clamp(.20 / Math.sqrt(chainLen), .07, .14)
+                            : (isHairBone
+                                ? clamp((.14 + tipFrac * .42) / Math.sqrt(chainLen), .06, .26)
+                                : (isCapeBone ? clamp(1.25 / Math.sqrt(chainLen), .42, .68) : clamp(.86 / Math.sqrt(chainLen), .22, .46)))),
+                    smoothRate: isSkirtBone ? 24 : (isBangBone ? 26 : (isHairBone ? 24 : (isCapeBone ? 22 : 18)))
                 });
             }
 
@@ -1365,8 +1377,8 @@
             for (let k = 1; k <= L; k++) {
                 const p = pts[k];
                 const tf = p.tipFrac || 0;
-                const cXZ = teleported ? 1.0 : (p.isSkirt ? .84 : (p.isBang ? .88 : (p.isChest ? chestCarryXZ : (p.isCape ? Math.max(.04, .26 - tf * .22) : Math.max(.32, carryXZ - tf * .22)))));
-                const cY = teleported ? 1.0 : (p.isSkirt ? .68 : (p.isBang ? .55 : (p.isChest ? chestCarryY : (p.isCape ? Math.max(.0, .08 - tf * .08) : Math.max(.10, carryY - tf * .10)))));
+                const cXZ = teleported ? 1.0 : (p.isSkirt ? .84 : (p.isBang ? .88 : (p.isHair ? (.58 + (p.hairRootLock || 0) * .36) : (p.isChest ? chestCarryXZ : (p.isCape ? Math.max(.04, .26 - tf * .22) : Math.max(.32, carryXZ - tf * .22))))));
+                const cY = teleported ? 1.0 : (p.isSkirt ? .68 : (p.isBang ? .55 : (p.isHair ? (.38 + (p.hairRootLock || 0) * .48) : (p.isChest ? chestCarryY : (p.isCape ? Math.max(.0, .08 - tf * .08) : Math.max(.10, carryY - tf * .10))))));
                 const cx = dxRoot * cXZ, cy = dyRoot * cY, cz = dzRoot * cXZ;
                 p.pos.x += cx; p.pos.y += cy; p.pos.z += cz;
                 p.prev.x += cx; p.prev.y += cy; p.prev.z += cz;
