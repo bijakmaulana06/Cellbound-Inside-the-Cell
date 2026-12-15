@@ -1,191 +1,120 @@
-// CELLBOUND · Kuis Akhir Murni (15 Soal · 40 Detik/Soal · Skor Maks 100)
-// Muncul otomatis setelah Zona 3 selesai, bisa langsung lanjut tanpa menunggu pemain lain.
+// CELLBOUND · Kuis Akhir (15 Soal · 40 Detik/Soal · Skor Maks 100)
 (() => {
   const SEC_PER_Q = 40;
   const QUESTIONS = [
     {
-      q: 'Dalam siklus gameplay utama CELLBOUND: Inside The Cell, urutan alur bermain yang benar adalah...',
-      opts: [
-        'Discover → Explore → Solve → Interact',
-        'Explore → Discover → Interact → Solve',
-        'Interact → Explore → Solve → Discover',
-        'Explore → Interact → Discover → Solve',
-        'Solve → Interact → Discover → Explore',
-      ],
+      q: 'Di dalam sel terdapat organel yang berfungsi sebagai pusat pengendali seluruh aktivitas sel. Organel ini juga menyimpan sebagian besar informasi genetik dalam bentuk DNA. Organel apakah yang dimaksud?',
+      opts: ['Ribosom', 'Mitokondria', 'Nukleus', 'Badan Golgi', 'Lisosom'],
+      ans: 2,
+      exp: 'Nukleus atau inti sel merupakan pusat pengendali aktivitas sel. Organel ini menyimpan materi genetik berupa DNA yang mengatur berbagai proses kehidupan sel.',
+    },
+    {
+      q: 'Sel membutuhkan energi untuk melakukan berbagai aktivitas, seperti pertumbuhan, pembelahan, dan transportasi zat. Organel yang berperan menghasilkan sebagian besar energi dalam bentuk ATP adalah ...',
+      opts: ['Lisosom', 'Mitokondria', 'Ribosom', 'Badan Golgi', 'Nukleolus'],
       ans: 1,
-      exp: 'Siklus utamanya dimulai dari menjelajahi lingkungan sel (Explore), menemukan organel (Discover), mempelajari fungsinya (Interact), lalu menyelesaikan tantangan (Solve).',
+      exp: 'Mitokondria merupakan tempat berlangsungnya respirasi seluler yang menghasilkan ATP. ATP digunakan sebagai sumber energi untuk menjalankan berbagai aktivitas sel.',
     },
     {
-      q: 'Pada Zona 1 - The Explorer, struktur dan organel yang diperkenalkan kepada pemain untuk dikenali dan diidentifikasi meliputi...',
-      opts: [
-        'Ribosom, RE kasar, Badan Golgi, Vesikel',
-        'Mitokondria, Lisosom, Peroksisom, Membran sel',
-        'Membran sel, Sitoplasma, Nukleus, Nukleolus',
-        'Nukleus, Ribosom, Mitokondria, Lisosom',
-        'Sitoplasma, Badan Golgi, Vesikel, Peroksisom',
-      ],
-      ans: 2,
-      exp: 'Zona 1 berfokus pada pengenalan struktur dasar dan pusat kendali sel, yaitu membran sel, sitoplasma, nukleus, dan nukleolus.',
+      q: 'Dalam proses pembentukan protein, terdapat organel kecil yang tersusun atas RNA dan protein. Organel ini menjadi tempat berlangsungnya proses translasi. Organel apakah yang dimaksud?',
+      opts: ['Lisosom', 'Peroksisom', 'Mitokondria', 'Ribosom', 'Vakuola'],
+      ans: 3,
+      exp: 'Ribosom merupakan organel yang berfungsi sebagai tempat sintesis protein. Pada organel ini, informasi genetik yang dibawa oleh mRNA diterjemahkan menjadi rangkaian asam amino.',
     },
     {
-      q: 'Di antara organel berikut, manakah yang termasuk ke dalam Zona 2 - The Protein Factory?',
-      opts: [
-        'Membran sel dan Nukleolus',
-        'Mitokondria dan Lisosom',
-        'Ribosom dan Retikulum Endoplasma Kasar',
-        'Sitoplasma dan Peroksisom',
-        'Nukleus dan Lisosom',
-      ],
-      ans: 2,
-      exp: 'Zona 2 - The Protein Factory mencakup ribosom, retikulum endoplasma kasar, badan Golgi, dan vesikel.',
-    },
-    {
-      q: 'Organel yang termasuk ke dalam cakupan Zona 3 - Energy & Recycling adalah...',
-      opts: [
-        'Mitokondria, Lisosom, Peroksisom',
-        'Nukleolus, Ribosom, Lisosom',
-        'Membran sel, RE kasar, Peroksisom',
-        'Sitoplasma, Badan Golgi, Mitokondria',
-        'Nukleus, Vesikel, Lisosom',
-      ],
+      q: 'Protein yang telah disintesis oleh ribosom perlu mengalami proses modifikasi, penyortiran, dan pengemasan sebelum dikirim ke bagian sel tertentu. Organel yang menjalankan fungsi tersebut adalah ...',
+      opts: ['Badan Golgi', 'Nukleus', 'Mitokondria', 'Lisosom', 'Sentriol'],
       ans: 0,
-      exp: 'Zona 3 membahas penghasil energi dan pengelolaan limbah sel, yang mencakup mitokondria, lisosom, dan peroksisom.',
+      exp: 'Badan Golgi berfungsi memodifikasi, menyortir, dan mengemas protein maupun lipid. Organel ini juga membantu mengirimkan zat ke bagian sel yang membutuhkan.',
     },
     {
-      q: 'Ketika pemain mendekati organel tertentu di lingkungan sel lalu muncul panel informasi, animasi, serta penjelasan fungsinya (misalnya informasi produksi ATP saat menemukan mitokondria), mekanisme tersebut dinamakan...',
-      opts: [
-        'Cell Management',
-        'Biological Puzzle',
-        'Organel Discovery',
-        'Multiplayer Co-op',
-        'Zone Transition',
-      ],
+      q: 'Pada sel terdapat organel yang memiliki membran berlipat-lipat dan berfungsi sebagai tempat sintesis lipid serta membantu proses detoksifikasi zat berbahaya. Organel tersebut adalah ...',
+      opts: ['Retikulum Endoplasma Kasar', 'Ribosom', 'Retikulum Endoplasma Halus', 'Nukleolus', 'Lisosom'],
       ans: 2,
-      exp: 'Organel Discovery berfokus pada penemuan organel di lingkungan dan penyajian informasi, animasi, serta fungsi organel saat didekati.',
+      exp: 'Retikulum endoplasma halus merupakan organel yang tidak memiliki ribosom pada permukaannya. Fungsinya antara lain menyintesis lipid, membantu metabolisme karbohidrat, dan melakukan detoksifikasi zat tertentu.',
     },
     {
-      q: 'Dalam mekanisme Cell Management, sel digambarkan sedang membutuhkan pasokan energi sehingga pemain harus menentukan organel yang berperan menghasilkan ATP. Organel yang tepat dipilih pemain adalah...',
+      q: 'Retikulum endoplasma kasar memiliki permukaan yang dipenuhi oleh ribosom. Keberadaan ribosom tersebut berkaitan erat dengan fungsi organel dalam ...',
       opts: [
-        'Lisosom',
-        'Mitokondria',
-        'Ribosom',
-        'Nukleolus',
-        'Vesikel',
-      ],
-      ans: 1,
-      exp: 'Mitokondria berperan dalam menghasilkan energi sel berupa ATP.',
-    },
-    {
-      q: 'Di antara organel berikut, manakah yang termasuk ke dalam Zona 2 - The Protein Factory?',
-      opts: [
-        'Membran sel dan Nukleolus',
-        'Mitokondria dan Lisosom',
-        'Ribosom dan Retikulum Endoplasma Kasar',
-        'Sitoplasma dan Peroksisom',
-        'Nukleus dan Lisosom',
-      ],
-      ans: 2,
-      exp: 'Zona 2 - The Protein Factory mencakup ribosom, retikulum endoplasma kasar, badan Golgi, dan vesikel.',
-    },
-    {
-      q: 'Seorang pemain menemukan struktur yang berfungsi sebagai pembatas antara bagian dalam sel dan lingkungan di sekitarnya. Struktur tersebut berperan mengatur keluar masuknya zat. Struktur apakah yang ditemukan pemain?',
-      opts: [
-        'Nukleolus',
-        'Sitoplasma',
-        'Membran sel',
-        'Nukleus',
-        'Ribosom',
-      ],
-      ans: 2,
-      exp: 'Membran sel merupakan lapisan pembatas sel yang berfungsi melindungi sel sekaligus mengatur pergerakan zat yang masuk dan keluar dari sel.',
-    },
-    {
-      q: 'Ketika pemain menjelajahi bagian dalam sel, ia menemukan cairan seperti gel yang menjadi tempat berbagai organel berada dan menjalankan aktivitasnya. Bagian sel tersebut adalah...',
-      opts: [
-        'Nukleus',
-        'Sitoplasma',
-        'Nukleolus',
-        'Membran sel',
-        'Badan Golgi',
-      ],
-      ans: 1,
-      exp: 'Sitoplasma berada di antara membran sel dan inti sel, menjadi tempat organel berada serta berlangsungnya reaksi metabolisme sel.',
-    },
-    {
-      q: 'Dalam proses pembuatan protein, ribosom membutuhkan informasi berupa kode genetik yang dibawa oleh suatu molekul dari nukleus menuju ribosom. Molekul tersebut adalah...',
-      opts: [
-        'mRNA',
-        'ATP',
-        'DNA polimerase',
-        'Fosfolipid',
-        'Enzim katalase',
-      ],
-      ans: 0,
-      exp: 'mRNA (messenger RNA) membawa salinan informasi genetik dari DNA menuju ribosom sebagai panduan sintesis protein.',
-    },
-    {
-      q: 'Dalam sebuah misi, pemain diminta menemukan organel yang menjadi tempat berlangsungnya proses penerjemahan informasi genetik menjadi rantai polipeptida. Organel tersebut adalah...',
-      opts: [
-        'Badan Golgi',
-        'Vesikel',
-        'Ribosom',
-        'Lisosom',
-        'Mitokondria',
-      ],
-      ans: 2,
-      exp: 'Ribosom merupakan tempat berlangsungnya translasi, yaitu penerjemahan informasi dari mRNA menjadi rangkaian asam amino yang membentuk protein.',
-    },
-    {
-      q: 'Setelah protein dibuat oleh ribosom yang menempel pada suatu organel, protein tersebut masuk ke dalam saluran untuk diproses lebih lanjut. Organel yang dimaksud adalah...',
-      opts: [
-        'Retikulum Endoplasma Kasar',
-        'Nukleolus',
-        'Peroksisom',
-        'Membran sel',
-        'Mitokondria',
-      ],
-      ans: 0,
-      exp: 'Retikulum endoplasma kasar memiliki ribosom pada permukaannya dan berperan dalam sintesis, pelipatan, serta pemrosesan awal protein.',
-    },
-    {
-      q: 'Dalam permainan, pemain harus memilih organel yang berfungsi sebagai pembawa atau pengangkut zat dari satu bagian sel ke bagian lainnya. Organel tersebut berbentuk kantong kecil yang dibatasi membran. Organel apakah itu?',
-      opts: [
-        'Nukleolus',
-        'Vesikel',
-        'Ribosom',
-        'Nukleus',
-        'Peroksisom',
-      ],
-      ans: 1,
-      exp: 'Vesikel adalah kantong kecil bermembran yang mengangkut dan menyimpan berbagai zat, termasuk protein, antar bagian sel.',
-    },
-    {
-      q: 'Pemain mendapatkan tantangan untuk menentukan akibat apabila badan Golgi tidak dapat menjalankan fungsinya dengan baik. Dampak yang paling mungkin terjadi adalah...',
-      opts: [
-        'Produksi ATP meningkat secara drastis.',
-        'DNA tidak dapat disimpan di dalam sel.',
-        'Penguraian zat sisa berhenti sepenuhnya.',
-        'Pengaturan keluar masuknya zat melalui membran sel terhenti.',
-        'Proses modifikasi, penyortiran, dan pengemasan protein terganggu.',
+        'Menghasilkan energi melalui respirasi sel',
+        'Menyimpan informasi genetik',
+        'Menguraikan zat sisa sel',
+        'Mengatur pembelahan sel',
+        'Membantu sintesis dan pemrosesan protein',
       ],
       ans: 4,
-      exp: 'Badan Golgi berperan dalam pemrosesan dan pengemasan protein. Jika terganggu, distribusi protein menuju lokasi yang tepat ikut terganggu.',
+      exp: 'Retikulum endoplasma kasar memiliki ribosom yang menempel pada permukaannya. Organel ini berperan dalam sintesis, pelipatan, dan pemrosesan awal protein yang akan dikirim ke bagian sel lainnya.',
     },
     {
-      q: 'Dalam sebuah simulasi, pemain melihat bahwa sel membutuhkan energi untuk menjalankan berbagai aktivitasnya. Energi tersebut tersedia dalam bentuk molekul yang digunakan sebagai sumber energi langsung bagi aktivitas sel. Molekul tersebut adalah...',
+      q: 'Di dalam sel terdapat organel yang mengandung enzim hidrolitik untuk mencerna zat asing, organel yang rusak, dan sisa-sisa metabolisme. Organel yang memiliki fungsi tersebut adalah ...',
+      opts: ['Ribosom', 'Lisosom', 'Mitokondria', 'Badan Golgi', 'Nukleolus'],
+      ans: 1,
+      exp: 'Lisosom merupakan organel yang mengandung enzim pencernaan. Organel ini berfungsi menguraikan zat asing, menghancurkan bagian sel yang rusak, dan mendaur ulang komponen sel.',
+    },
+    {
+      q: 'Sel tumbuhan memiliki organel yang mengandung klorofil dan berperan penting dalam proses fotosintesis. Organel tersebut memungkinkan tumbuhan mengubah energi cahaya menjadi energi kimia. Organel apakah yang dimaksud?',
+      opts: ['Mitokondria', 'Vakuola', 'Kloroplas', 'Lisosom', 'Sentriol'],
+      ans: 2,
+      exp: 'Kloroplas merupakan organel yang terdapat pada sel tumbuhan dan mengandung pigmen klorofil. Organel ini menjadi tempat berlangsungnya fotosintesis untuk menghasilkan glukosa dengan memanfaatkan energi cahaya.',
+    },
+    {
+      q: 'Pada sel tumbuhan terdapat ruang besar yang berisi cairan dan dibatasi oleh membran yang disebut tonoplas. Organel ini berfungsi menyimpan air, pigmen, cadangan makanan, serta membantu menjaga tekanan turgor sel. Organel apakah yang dimaksud?',
+      opts: ['Vakuola', 'Ribosom', 'Nukleus', 'Peroksisom', 'Sentriol'],
+      ans: 0,
+      exp: 'Vakuola merupakan organel penyimpanan yang umumnya berukuran besar pada sel tumbuhan. Selain menyimpan berbagai zat, vakuola membantu mempertahankan tekanan turgor sehingga sel tumbuhan tetap tegak.',
+    },
+    {
+      q: 'Suatu organel berfungsi menguraikan hidrogen peroksida (H₂O₂), yaitu zat yang dapat bersifat berbahaya bagi sel. Proses penguraian ini melibatkan enzim katalase. Organel apakah yang berperan dalam proses tersebut?',
+      opts: ['Lisosom', 'Badan Golgi', 'Mitokondria', 'Peroksisom', 'Ribosom'],
+      ans: 3,
+      exp: 'Peroksisom merupakan organel yang mengandung enzim oksidatif, termasuk katalase. Enzim katalase membantu menguraikan hidrogen peroksida menjadi air dan oksigen sehingga mengurangi dampak berbahaya bagi sel.',
+    },
+    {
+      q: 'Dalam proses pembelahan sel hewan, terdapat struktur yang berperan membantu pembentukan benang spindel untuk memisahkan kromosom menuju kutub yang berlawanan. Struktur tersebut adalah ...',
+      opts: ['Vakuola', 'Sentriol', 'Nukleolus', 'Kloroplas', 'Badan Golgi'],
+      ans: 1,
+      exp: 'Sentriol merupakan struktur yang umumnya ditemukan pada sel hewan dan berperan dalam pengorganisasian mikrotubulus. Sentriol membantu pembentukan benang spindel yang berfungsi memisahkan kromosom selama pembelahan sel.',
+    },
+    {
+      q: 'Jika membran sel mengalami kerusakan, proses pengaturan keluar masuknya zat antara bagian dalam sel dan lingkungan sekitarnya dapat terganggu. Dampak yang paling mungkin terjadi akibat kondisi tersebut adalah ...',
       opts: [
-        'DNA',
-        'RNA',
-        'ATP',
-        'Protein',
-        'Glukosa',
+        'Sintesis protein meningkat secara otomatis.',
+        'Fotosintesis berlangsung lebih cepat.',
+        'Pengendalian transportasi zat menjadi tidak optimal.',
+        'Produksi ATP berhenti karena DNA menghilang.',
+        'Pembentukan ribosom berlangsung lebih cepat.',
       ],
       ans: 2,
-      exp: 'ATP (Adenosin Trifosfat) adalah molekul sumber energi langsung yang mendukung metabolisme, transportasi zat, dan aktivitas sel lainnya.',
+      exp: 'Membran sel memiliki sifat selektif permeabel yang memungkinkan sel mengatur zat yang masuk dan keluar. Apabila membran mengalami kerusakan, keseimbangan kondisi internal sel dapat terganggu.',
+    },
+    {
+      q: 'Di dalam inti sel terdapat struktur kecil yang berperan dalam pembentukan subunit ribosom. Struktur ini mengandung RNA ribosom (rRNA) dan protein. Struktur apakah yang dimaksud?',
+      opts: ['Nukleolus', 'Sitoplasma', 'Membran inti', 'Mitokondria', 'Lisosom'],
+      ans: 0,
+      exp: 'Nukleolus merupakan bagian dari nukleus yang berfungsi sebagai tempat sintesis rRNA dan perakitan awal subunit ribosom. Subunit tersebut kemudian keluar dari inti sel untuk membentuk ribosom yang aktif.',
+    },
+    {
+      q: 'Sel membutuhkan suatu sistem yang berfungsi mempertahankan bentuk sel, menjaga kestabilan struktur internal, serta membantu pergerakan organel di dalam sel. Sistem tersebut dikenal dengan nama ...',
+      opts: ['Membran inti', 'Dinding sel', 'Nukleolus', 'Sitoplasma', 'Sitoskeleton'],
+      ans: 4,
+      exp: 'Sitoskeleton merupakan jaringan serat protein yang membentuk kerangka sel. Struktur ini berfungsi mempertahankan bentuk sel, membantu pergerakan organel, serta berperan dalam pergerakan dan pembelahan sel.',
+    },
+    {
+      q: 'Apabila mitokondria mengalami kerusakan sehingga tidak dapat menjalankan fungsinya secara optimal, aktivitas sel yang paling mungkin mengalami gangguan adalah ...',
+      opts: [
+        'Penyimpanan informasi genetik di dalam DNA',
+        'Pengaturan keluar masuknya zat melalui membran',
+        'Pembentukan subunit ribosom di nukleolus',
+        'Produksi energi dalam bentuk ATP melalui respirasi seluler',
+        'Modifikasi dan pengemasan protein oleh badan Golgi',
+      ],
+      ans: 3,
+      exp: 'Mitokondria berperan penting dalam respirasi seluler yang menghasilkan sebagian besar ATP. Jika mitokondria mengalami kerusakan, ketersediaan energi untuk menjalankan aktivitas sel dapat menurun.',
     },
   ];
 
   const LETTERS = ['A', 'B', 'C', 'D', 'E'];
+  const SVG_OK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+  const SVG_BAD = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
 
   const style = document.createElement('style');
   style.textContent = `
@@ -193,38 +122,57 @@
       background:rgba(8,10,30,.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);overflow-y:auto}
     #fq-ov.is-open{display:flex}
     .fq-card{width:min(680px,96vw);max-height:92dvh;overflow-y:auto;padding:24px 26px;border-radius:26px;
-      background:var(--surface-glass-window,rgba(22,24,62,.9));border:1px solid rgba(255,168,240,.32);
-      box-shadow:0 28px 70px rgba(4,5,24,.65),0 1px 0 rgba(255,255,255,.18) inset;color:var(--ink-primary,#faf8ff)}
+      background:var(--surface-glass-window,rgba(22,24,62,.9));border:1.5px solid rgba(255,168,240,.32);
+      box-shadow:0 28px 70px rgba(4,5,24,.65),0 1px 0 rgba(255,255,255,.18) inset;color:var(--ink-primary,#faf8ff);
+      transition:border-color .25s ease,box-shadow .25s ease}
+    .fq-card.anim-enter{animation:fqEnter .26s cubic-bezier(.16,1,.3,1)}
+    .fq-card.state-ok{border-color:rgba(94,234,212,.82);box-shadow:0 28px 70px rgba(4,5,24,.65),0 0 36px rgba(46,204,154,.28)}
+    .fq-card.state-bad{border-color:rgba(255,107,122,.82);box-shadow:0 28px 70px rgba(4,5,24,.65),0 0 36px rgba(255,76,98,.26)}
     .fq-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;flex-wrap:wrap}
     .fq-meta{display:flex;align-items:center;gap:10px;font-family:var(--font-display,system-ui);font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--accent-peach,#ffb37b)}
-    .fq-score-pill{padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:var(--ink-primary,#faf8ff);font-size:12.5px;font-variant-numeric:tabular-nums}
+    .fq-score-pill{position:relative;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:var(--ink-primary,#faf8ff);font-size:12.5px;font-variant-numeric:tabular-nums}
+    .fq-score-pill.bump{animation:fqScoreBump .38s cubic-bezier(.2,1.4,.4,1)}
     .fq-timer{display:inline-flex;align-items:center;gap:6px;padding:5px 15px;border-radius:999px;
       background:rgba(255,179,123,.2);border:1.5px solid rgba(255,179,123,.68);font-family:var(--font-display,system-ui);
       font-size:24px;font-weight:800;line-height:1.1;color:#ffd59e;font-variant-numeric:tabular-nums;
       box-shadow:0 0 18px rgba(255,160,96,.25)}
     .fq-timer.urgent{background:rgba(255,76,98,.3);border-color:#ff6b7a;color:#ffe6e8;box-shadow:0 0 22px rgba(255,76,98,.55);animation:fqPulse .6s ease-in-out infinite alternate}
-    @keyframes fqPulse{from{transform:scale(1)}to{transform:scale(1.06)}}
     .fq-bar{height:7px;border-radius:99px;background:rgba(10,12,34,.7);border:1px solid rgba(255,255,255,.12);overflow:hidden;margin-bottom:16px}
     .fq-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff73f1,#ffb37b);transition:width .25s linear}
     .fq-q{font-size:17px;font-weight:600;line-height:1.55;margin:0 0 16px;color:var(--ink-primary,#faf8ff)}
     .fq-opts{display:flex;flex-direction:column;gap:9px}
     .fq-opt{display:flex;align-items:flex-start;gap:12px;width:100%;padding:12px 15px;border-radius:15px;text-align:left;cursor:pointer;
-      background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);color:var(--ink-primary,#faf8ff);
-      font:500 14.5px/1.45 var(--font-sans,system-ui);transition:border-color .16s,background .16s,transform .12s}
+      background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.13);color:var(--ink-primary,#faf8ff);
+      font:500 14.5px/1.45 var(--font-sans,system-ui);transition:border-color .16s,background .16s,transform .14s,opacity .2s}
     .fq-opt:hover:not(:disabled){border-color:rgba(255,168,240,.55);background:rgba(255,255,255,.11);transform:translateY(-1px)}
     .fq-opt:disabled{cursor:default}
+    .fq-opt.dim{opacity:.48}
     .fq-opt .fq-let{flex-shrink:0;width:28px;height:28px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;
-      font-family:var(--font-display,system-ui);font-weight:700;font-size:13px;background:rgba(255,255,255,.1);color:var(--accent-peach,#ffb37b)}
-    .fq-opt.ok{background:rgba(46,204,154,.2);border-color:rgba(94,234,212,.75)}
-    .fq-opt.ok .fq-let{background:rgba(94,234,212,.28);color:#c8fff4}
-    .fq-opt.bad{background:rgba(255,90,114,.22);border-color:rgba(255,107,122,.78)}
-    .fq-opt.bad .fq-let{background:rgba(255,107,122,.32);color:#ffe4e8}
-    .fq-exp{margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(12,14,42,.68);border-left:3px solid var(--accent-orchid,#ff73f1);
-      font-size:13.5px;line-height:1.55;color:var(--ink-secondary,#cdc6e6);display:none}
-    .fq-exp.show{display:block}
-    .fq-exp b{color:var(--ink-primary,#faf8ff)}
-    .fq-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;flex-wrap:wrap}
-    .fq-hint{font-size:12.5px;color:var(--ink-secondary,#cdc6e6)}
+      font-family:var(--font-display,system-ui);font-weight:700;font-size:13px;background:rgba(255,255,255,.1);color:var(--accent-peach,#ffb37b);transition:background .2s,color .2s}
+    .fq-opt.ok{background:rgba(46,204,154,.22);border-color:rgba(94,234,212,.85);box-shadow:0 0 22px rgba(46,204,154,.28)}
+    .fq-opt.ok .fq-let{background:rgba(46,204,154,.4);color:#e4fff9}
+    .fq-opt.ok.picked{animation:fqPopOk .42s cubic-bezier(.16,1.28,.3,1)}
+    .fq-opt.bad{background:rgba(255,90,114,.24);border-color:rgba(255,107,122,.88);box-shadow:0 0 20px rgba(255,76,98,.26)}
+    .fq-opt.bad .fq-let{background:rgba(255,90,114,.42);color:#ffecee}
+    .fq-opt.bad.picked{animation:fqShake .42s cubic-bezier(.36,.07,.19,.97)}
+    .fq-exp{margin-top:14px;padding:13px 15px;border-radius:15px;background:rgba(12,14,42,.72);border-left:3.5px solid var(--accent-orchid,#ff73f1);
+      font-size:13.5px;line-height:1.58;color:var(--ink-secondary,#cdc6e6);display:none}
+    .fq-exp.show{display:block;animation:fqSlideIn .28s cubic-bezier(.16,1,.3,1)}
+    .fq-exp.ok{border-left-color:#5eead4;background:rgba(14,44,46,.52)}
+    .fq-exp.bad{border-left-color:#ff6b7a;background:rgba(52,16,32,.52)}
+    .fq-exp-head{display:flex;align-items:center;gap:8px;margin-bottom:5px;font-family:var(--font-display,system-ui);font-size:13px;font-weight:700;letter-spacing:.04em}
+    .fq-exp.ok .fq-exp-head{color:#7ff7e4}
+    .fq-exp.bad .fq-exp-head{color:#ff9aa5}
+    .fq-foot{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap}
+    @keyframes fqEnter{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+    @keyframes fqPulse{from{transform:scale(1)}to{transform:scale(1.06)}}
+    @keyframes fqPopOk{0%{transform:scale(1)}40%{transform:scale(1.028)}100%{transform:scale(1)}}
+    @keyframes fqShake{0%,100%{transform:translateX(0)}18%{transform:translateX(-7px)}36%{transform:translateX(6px)}54%{transform:translateX(-4px)}72%{transform:translateX(3px)}}
+    @keyframes fqSlideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    @keyframes fqScoreBump{0%{transform:scale(1)}45%{transform:scale(1.14)}100%{transform:scale(1)}}
+    @media (prefers-reduced-motion:reduce){
+      .fq-card.anim-enter,.fq-opt.ok.picked,.fq-opt.bad.picked,.fq-exp.show,.fq-score-pill.bump,.fq-timer.urgent{animation:none !important}
+    }
     @media (max-width:640px){
       .fq-card{padding:16px 15px;border-radius:20px}
       .fq-timer{font-size:19px;padding:4px 12px}
@@ -275,11 +223,12 @@
     const item = QUESTIONS[idx];
     const scNow = calcScore();
 
+    cardEl.className = 'fq-card anim-enter';
     cardEl.innerHTML = `
       <div class="fq-top">
         <div class="fq-meta">
-          <span>KUIS AKHIR · SOAL ${idx + 1}/${QUESTIONS.length}</span>
-          <span class="fq-score-pill">Skor: ${scNow}/100</span>
+          <span>SOAL ${idx + 1}/${QUESTIONS.length}</span>
+          <span class="fq-score-pill" id="fq-sc">Skor ${scNow}/100</span>
         </div>
         <span class="fq-timer" id="fq-tm">${leftSec}s</span>
       </div>
@@ -295,7 +244,6 @@
       </div>
       <div class="fq-exp" id="fq-exp"></div>
       <div class="fq-foot">
-        <span class="fq-hint" id="fq-hint">Pilih jawaban A–E dalam 40 detik.</span>
         <button type="button" class="cb-btn" id="fq-next" style="display:none">${idx + 1 < QUESTIONS.length ? 'Soal Berikutnya' : 'Lihat Hasil'}</button>
       </div>
     `;
@@ -343,34 +291,53 @@
     if (ok) {
       correctCount++;
       if (window.CB_SFX) window.CB_SFX.correct();
+      if (window.charCelebrate) window.charCelebrate();
     } else {
       if (window.CB_SFX) window.CB_SFX.wrong();
     }
+
+    cardEl.classList.remove('anim-enter', 'state-ok', 'state-bad');
+    cardEl.classList.add(ok ? 'state-ok' : 'state-bad');
 
     const optsEl = document.getElementById('fq-opts');
     if (optsEl) {
       optsEl.querySelectorAll('.fq-opt').forEach((btn) => {
         const bi = +btn.dataset.i;
+        const letEl = btn.querySelector('.fq-let');
         btn.disabled = true;
-        if (bi === item.ans) btn.classList.add('ok');
-        else if (bi === choice) btn.classList.add('bad');
+        if (bi === item.ans) {
+          btn.classList.add('ok');
+          if (bi === choice) btn.classList.add('picked');
+          if (letEl) letEl.innerHTML = SVG_OK;
+        } else if (bi === choice) {
+          btn.classList.add('bad', 'picked');
+          if (letEl) letEl.innerHTML = SVG_BAD;
+        } else {
+          btn.classList.add('dim');
+        }
       });
     }
 
     const expEl = document.getElementById('fq-exp');
     if (expEl) {
-      const status = ok
-        ? '<b>Benar.</b> '
-        : (choice < 0 ? `<b>Waktu habis.</b> Jawaban benar: <b>${LETTERS[item.ans]}</b>. ` : `<b>Belum tepat.</b> Jawaban benar: <b>${LETTERS[item.ans]}</b>. `);
-      expEl.innerHTML = status + item.exp;
-      expEl.classList.add('show');
+      const headTxt = ok
+        ? `${SVG_OK}<span>Benar</span>`
+        : (choice < 0
+            ? `${SVG_BAD}<span>Waktu habis · Jawaban: ${LETTERS[item.ans]}</span>`
+            : `${SVG_BAD}<span>Salah · Jawaban: ${LETTERS[item.ans]}</span>`);
+      expEl.className = 'fq-exp show ' + (ok ? 'ok' : 'bad');
+      expEl.innerHTML = `<div class="fq-exp-head">${headTxt}</div><div>${item.exp}</div>`;
     }
 
-    const scorePill = cardEl.querySelector('.fq-score-pill');
-    if (scorePill) scorePill.textContent = `Skor: ${calcScore()}/100`;
-
-    const hintEl = document.getElementById('fq-hint');
-    if (hintEl) hintEl.textContent = 'Langsung lanjut ke soal berikutnya tanpa menunggu.';
+    const scorePill = document.getElementById('fq-sc');
+    if (scorePill) {
+      scorePill.textContent = `Skor ${calcScore()}/100`;
+      if (ok) {
+        scorePill.classList.remove('bump');
+        void scorePill.offsetWidth;
+        scorePill.classList.add('bump');
+      }
+    }
 
     const nextBtn = document.getElementById('fq-next');
     if (nextBtn) {
@@ -401,15 +368,15 @@
     }
 
     const sumHtml = window.CB_PROGRESS ? window.CB_PROGRESS.summaryHtml() : '';
-    const grade = finalScore >= 85 ? 'Sangat Baik' : finalScore >= 70 ? 'Baik' : finalScore >= 50 ? 'Cukup' : 'Perlu Latihan';
+    cardEl.className = 'fq-card anim-enter state-ok';
     cardEl.innerHTML = `
       <div class="fq-top">
-        <div class="fq-meta"><span>KUIS AKHIR SELESAI · ${grade.toUpperCase()}</span></div>
+        <div class="fq-meta"><span>KUIS AKHIR SELESAI</span></div>
         <span class="fq-timer" style="background:rgba(94,234,212,.18);border-color:rgba(94,234,212,.6);color:#c2fff4">${finalScore}/100</span>
       </div>
-      <p class="fq-q" style="margin-bottom:10px">Kamu menjawab benar <b>${correctCount} dari ${QUESTIONS.length} soal</b>.</p>
+      <p class="fq-q" style="margin-bottom:10px">Benar ${correctCount} dari ${QUESTIONS.length} soal.</p>
       ${sumHtml}
-      <div class="fq-foot" style="margin-top:18px">
+      <div class="fq-foot" style="justify-content:space-between;margin-top:18px">
         <a class="cb-nav-btn is-back" href="/" data-nav-label="Kembali ke Layar Utama…"><span>Layar Utama</span></a>
         <div style="display:flex;gap:8px">
           <button type="button" class="cb-btn cb-btn-ghost" id="fq-retry">Ulangi Kuis</button>
