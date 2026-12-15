@@ -198,10 +198,70 @@ const srv = http.createServer((req, res) => {
     return res.end(JSON.stringify({ dir: 'public/models/mmd', characters }));
   }
 
+  // API foto pengembang (/devadmin -> public/developers/)
+  const DEV_DIR = path.join(PUB, 'developers');
+  const DEV_ID_RE = /^dev-[1-8]$/;
+  const DEV_EXTS = ['.webp', '.jpg', '.jpeg', '.png'];
+  if (u === '/api/dev-photos' && req.method === 'GET') {
+    const photos = {};
+    if (fs.existsSync(DEV_DIR)) {
+      for (const f of fs.readdirSync(DEV_DIR)) {
+        const m = f.match(/^(dev-[1-8])\.(webp|jpe?g|png)$/i);
+        if (m) {
+          const id = m[1].toLowerCase();
+          const st = fs.statSync(path.join(DEV_DIR, f));
+          photos[id] = `developers/${f}?v=${Math.round(st.mtimeMs)}`;
+        }
+      }
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify({ photos }));
+  }
+  if (u.startsWith('/api/dev-photos/') && (req.method === 'POST' || req.method === 'DELETE')) {
+    const devId = decodeURIComponent(u.slice('/api/dev-photos/'.length)).trim().toLowerCase();
+    if (!DEV_ID_RE.test(devId)) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify({ ok: false, error: 'ID pengembang tidak valid.' }));
+    }
+    if (!fs.existsSync(DEV_DIR)) fs.mkdirSync(DEV_DIR, { recursive: true });
+    for (const ext of DEV_EXTS) {
+      const oldP = path.join(DEV_DIR, devId + ext);
+      if (fs.existsSync(oldP)) { try { fs.unlinkSync(oldP); } catch {} }
+    }
+    if (req.method === 'DELETE') {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(JSON.stringify({ ok: true, id: devId }));
+    }
+    const ct = String(req.headers['content-type'] || '').toLowerCase();
+    const ext = ct.includes('webp') ? '.webp' : ct.includes('png') ? '.png' : ct.includes('jpeg') || ct.includes('jpg') ? '.jpg' : '';
+    if (!ext) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      return res.end(JSON.stringify({ ok: false, error: 'Format harus gambar (webp/jpg/png).' }));
+    }
+    const chunks = [];
+    let total = 0;
+    req.on('data', (c) => {
+      total += c.length;
+      if (total <= 5 * 1024 * 1024) chunks.push(c);
+    });
+    req.on('end', () => {
+      if (!total || total > 5 * 1024 * 1024) {
+        res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
+        return res.end(JSON.stringify({ ok: false, error: 'Ukuran gambar maksimal 5 MB.' }));
+      }
+      const fname = devId + ext;
+      fs.writeFileSync(path.join(DEV_DIR, fname), Buffer.concat(chunks));
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true, id: devId, url: `developers/${fname}?v=${Date.now()}` }));
+    });
+    return;
+  }
+
   // Routing halaman
   if (u === '/') u = '/home.html';
   if (u === '/play' || u === '/zona3' || u === '/spectator' || u === '/pengembang') u = '/index.html';
   if (u === '/guru') u = '/teacher.html';
+  if (u === '/devadmin') u = '/devadmin.html';
 
   const f = path.normalize(path.join(PUB, u));
   if (!f.startsWith(PUB + path.sep)) {

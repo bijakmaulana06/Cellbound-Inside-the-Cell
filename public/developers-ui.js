@@ -84,7 +84,7 @@
         <img id="dev-p-img" src="" alt="Foto Pengembang">
         <div class="dev-portrait-fallback" id="dev-p-fb">
           <div class="dev-portrait-initials" id="dev-p-ini">CB</div>
-          <span>Taruh foto di <code>public/developers/</code></span>
+          <span>Belum ada foto</span>
         </div>
         <div class="dev-portrait-caption">
           <strong id="dev-p-name"></strong>
@@ -165,7 +165,15 @@
 
       pCard.classList.toggle('amber', !!d.amber);
       document.getElementById('dev-p-ini').textContent = initials(d.name);
-      pImg.src = d.photo || '';
+      if (d.photo) {
+        pImg.style.display = 'block';
+        pFb.classList.remove('is-shown');
+        pImg.src = d.photo;
+      } else {
+        pImg.removeAttribute('src');
+        pImg.style.display = 'none';
+        pFb.classList.add('is-shown');
+      }
       pImg.alt = 'Foto ' + d.name;
       document.getElementById('dev-p-name').textContent = d.name;
       document.getElementById('dev-p-role').textContent = d.role;
@@ -225,5 +233,41 @@
     requestAnimationFrame(() => {
       stageEl.classList.add('is-open');
     });
+
+    // Muat foto pengembang terbaru yang diatur dari /devadmin
+    fetch('/api/dev-photos', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data || !data.photos) return;
+        let changed = false;
+        devs.forEach((d, i) => {
+          const url = data.photos[d.id] || '';
+          if (url !== (d.photo || '')) {
+            d.photo = url;
+            changed = true;
+            const btn = buttons[i];
+            const ico = btn && btn.querySelector('.char-ico');
+            if (ico) {
+              const ini = esc(initials(d.name));
+              ico.innerHTML = url
+                ? `<img src="${esc(url)}" alt="${esc(d.name)}" onerror="this.remove();this.parentNode.textContent='${ini}'">`
+                : ini;
+            }
+          }
+        });
+        if (changed && currentIdx >= 0) {
+          const cur = devs[currentIdx];
+          if (cur && cur.photo) {
+            pImg.style.display = 'block';
+            pFb.classList.remove('is-shown');
+            pImg.src = cur.photo;
+          } else {
+            pImg.removeAttribute('src');
+            pImg.style.display = 'none';
+            pFb.classList.add('is-shown');
+          }
+        }
+      })
+      .catch(() => {});
   };
 })();

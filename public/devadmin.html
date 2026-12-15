@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>CELLBOUND · Admin Foto Pengembang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="ui-theme.css">
+  <style>
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--grad-aurora);
+      background-attachment: fixed;
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+    }
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: max(22px, env(safe-area-inset-top)) 20px max(34px, env(safe-area-inset-bottom));
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .top h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(22px, 2.8vw, 28px);
+      font-weight: 700;
+      letter-spacing: .02em;
+    }
+    .top-sub {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+    }
+    .top-links {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    .dev-card {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color .18s, transform .18s;
+    }
+    .dev-card.dragover {
+      border-color: var(--accent-orchid, #ff73f1);
+      transform: translateY(-2px);
+    }
+    .preview {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border-radius: 16px;
+      overflow: hidden;
+      background: rgba(10, 12, 34, .65);
+      border: 1px solid rgba(255, 255, 255, .12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    .preview.has-img img { display: block; }
+    .preview.has-img .ini { display: none; }
+    .ini {
+      font-family: var(--font-display);
+      font-size: 42px;
+      font-weight: 800;
+      color: var(--accent-peach, #ffb37b);
+      letter-spacing: .04em;
+      user-select: none;
+    }
+    .meta strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+    .meta span {
+      display: block;
+      margin-top: 2px;
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      line-height: 1.4;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .actions button {
+      flex: 1;
+      min-height: 36px;
+      padding: 7px 10px;
+      font-size: 12.5px;
+      justify-content: center;
+    }
+    .actions .del-btn {
+      flex: 0 0 auto;
+      padding: 7px 12px;
+    }
+    .status {
+      font-size: 12px;
+      min-height: 16px;
+      color: var(--ink-secondary);
+    }
+    .status.ok { color: #7ff7e4; }
+    .status.err { color: #ff8e9b; }
+    input[type="file"] { display: none; }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <div>
+        <h1>Admin Foto Pengembang</h1>
+        <p class="top-sub">Unggah atau tarik foto (.jpg, .png, .webp) langsung ke kartu anggota tim. Perubahan langsung tampil di halaman Profil Pengembang.</p>
+      </div>
+      <div class="top-links">
+        <a class="cb-nav-btn" href="/pengembang"><span>Lihat Profil Pengembang</span></a>
+        <a class="cb-nav-btn is-back" href="/"><span>Layar Utama</span></a>
+      </div>
+    </header>
+
+    <section class="grid" id="grid" aria-label="Daftar Pengembang"></section>
+  </main>
+
+  <script src="developers-data.js"></script>
+  <script>
+    (() => {
+      const devs = Array.isArray(window.CELLBOUND_DEVELOPERS) ? window.CELLBOUND_DEVELOPERS : [];
+      const grid = document.getElementById('grid');
+      const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      const initials = (name) => String(name || 'CB').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+
+      function compressImage(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            const maxDim = 960;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxDim || h > maxDim) {
+              const s = maxDim / Math.max(w, h);
+              w = Math.max(1, Math.round(w * s));
+              h = Math.max(1, Math.round(h * s));
+            }
+            const cv = document.createElement('canvas');
+            cv.width = w;
+            cv.height = h;
+            cv.getContext('2d').drawImage(img, 0, 0, w, h);
+            cv.toBlob(
+              (blob) => {
+                if (blob && blob.size > 0) {
+                  resolve({ blob, type: blob.type || 'image/webp' });
+                } else {
+                  cv.toBlob(
+                    (jb) => (jb ? resolve({ blob: jb, type: 'image/jpeg' }) : reject(new Error('Gagal memproses gambar'))),
+                    'image/jpeg',
+                    0.88
+                  );
+                }
+              },
+              'image/webp',
+              0.86
+            );
+          };
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('File bukan gambar yang valid'));
+          };
+          img.src = url;
+        });
+      }
+
+      const cards = new Map();
+
+      devs.forEach((d, idx) => {
+        const card = document.createElement('article');
+        card.className = 'cb-panel dev-card';
+        card.innerHTML = `
+          <div class="preview" id="pv-${d.id}">
+            <img id="img-${d.id}" alt="Foto ${esc(d.name)}">
+            <div class="ini">${esc(initials(d.name))}</div>
+          </div>
+          <div class="meta">
+            <strong>${idx + 1}. ${esc(d.name)}</strong>
+            <span>${esc(d.role)}</span>
+          </div>
+          <div class="status" id="st-${d.id}"></div>
+          <div class="actions">
+            <input type="file" accept="image/*" id="fi-${d.id}">
+            <button type="button" class="cb-btn" id="up-${d.id}">Pilih Foto</button>
+            <button type="button" class="cb-btn cb-btn-ghost del-btn" id="dl-${d.id}" disabled>Hapus</button>
+          </div>
+        `;
+        grid.appendChild(card);
+
+        const pv = card.querySelector(`#pv-${d.id}`);
+        const imgEl = card.querySelector(`#img-${d.id}`);
+        const stEl = card.querySelector(`#st-${d.id}`);
+        const fi = card.querySelector(`#fi-${d.id}`);
+        const upBtn = card.querySelector(`#up-${d.id}`);
+        const dlBtn = card.querySelector(`#dl-${d.id}`);
+
+        function setPhoto(url) {
+          if (url) {
+            imgEl.src = url;
+            pv.classList.add('has-img');
+            upBtn.textContent = 'Ganti Foto';
+            dlBtn.disabled = false;
+          } else {
+            imgEl.removeAttribute('src');
+            pv.classList.remove('has-img');
+            upBtn.textContent = 'Pilih Foto';
+            dlBtn.disabled = true;
+          }
+        }
+
+        function setStatus(txt, cls = '') {
+          stEl.textContent = txt;
+          stEl.className = 'status' + (cls ? ' ' + cls : '');
+        }
+
+        async function uploadFile(file) {
+          if (!file || !file.type.startsWith('image/')) {
+            setStatus('Pilih file gambar (.jpg / .png / .webp).', 'err');
+            return;
+          }
+          upBtn.disabled = true;
+          dlBtn.disabled = true;
+          setStatus('Mengunggah foto…');
+          try {
+            const { blob, type } = await compressImage(file);
+            const resp = await fetch('/api/dev-photos/' + encodeURIComponent(d.id), {
+              method: 'POST',
+              headers: { 'Content-Type': type },
+              body: blob,
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data.ok) throw new Error(data.error || 'Gagal mengunggah');
+            setPhoto(data.url);
+            setStatus('Foto tersimpan.', 'ok');
+          } catch (err) {
+            setStatus(err.message || 'Gagal mengunggah foto.', 'err');
+          } finally {
+            upBtn.disabled = false;
+            dlBtn.disabled = !pv.classList.contains('has-img');
+            fi.value = '';
+          }
+        }
+
+        upBtn.onclick = () => fi.click();
+        fi.onchange = () => { if (fi.files && fi.files[0]) uploadFile(fi.files[0]); };
+
+        dlBtn.onclick = async () => {
+          dlBtn.disabled = true;
+          setStatus('Menghapus foto…');
+          try {
+            const resp = await fetch('/api/dev-photos/' + encodeURIComponent(d.id), { method: 'DELETE' });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data.ok) throw new Error(data.error || 'Gagal menghapus');
+            setPhoto('');
+            setStatus('Foto dihapus.', 'ok');
+          } catch (err) {
+            setStatus(err.message || 'Gagal menghapus foto.', 'err');
+            dlBtn.disabled = false;
+          }
+        };
+
+        card.addEventListener('dragover', (e) => { e.preventDefault(); card.classList.add('dragover'); });
+        card.addEventListener('dragleave', () => card.classList.remove('dragover'));
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('dragover');
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) uploadFile(file);
+        });
+
+        cards.set(d.id, { setPhoto, setStatus });
+      });
+
+      fetch('/api/dev-photos', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!data || !data.photos) return;
+          for (const [id, url] of Object.entries(data.photos)) {
+            const c = cards.get(id);
+            if (c) c.setPhoto(url);
+          }
+        })
+        .catch(() => {});
+    })();
+  </script>
+</body>
+</html>

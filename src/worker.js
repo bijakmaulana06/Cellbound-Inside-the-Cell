@@ -238,6 +238,86 @@ async function handleR2Asset(request, env, rawPath, { allowCaseFallback = true }
   return new Response(request.method === 'HEAD' ? null : obj.body, { status, headers });
 }
 
+const DEV_ID_RE = /^dev-[1-8]$/;
+const DEV_PHOTO_EXTS = ['.webp', '.jpg', '.jpeg', '.png'];
+
+async function handleDevPhotosList(env) {
+  const photos = {};
+  if (env.MMD_BUCKET) {
+    try {
+      const res = await env.MMD_BUCKET.list({ prefix: 'developers/', limit: 200 });
+      for (const o of res.objects || []) {
+        const m = o.key.match(/^developers\/(dev-[1-8])\.(webp|jpe?g|png)$/i);
+        if (m) {
+          const id = m[1].toLowerCase();
+          const ts = o.uploaded ? new Date(o.uploaded).getTime() : Date.now();
+          photos[id] = `${o.key}?v=${ts}`;
+        }
+      }
+    } catch (err) {
+      console.error('R2 dev-photos list error:', err);
+    }
+  }
+  return new Response(JSON.stringify({ photos }), {
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
+async function handleDevPhotoMutate(request, env, devId) {
+  if (!DEV_ID_RE.test(devId)) {
+    return new Response(JSON.stringify({ ok: false, error: 'ID pengembang tidak valid.' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    });
+  }
+  if (!env.MMD_BUCKET) {
+    return new Response(JSON.stringify({ ok: false, error: 'Penyimpanan R2 tidak aktif.' }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    });
+  }
+
+  // Hapus file foto lama untuk devId ini (lintas ekstensi)
+  for (const ext of DEV_PHOTO_EXTS) {
+    try { await env.MMD_BUCKET.delete(`developers/${devId}${ext}`); } catch {}
+  }
+
+  if (request.method === 'DELETE') {
+    return new Response(JSON.stringify({ ok: true, id: devId }), {
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+    });
+  }
+
+  const ct = (request.headers.get('Content-Type') || '').toLowerCase();
+  const ext = ct.includes('webp') ? '.webp' : ct.includes('png') ? '.png' : ct.includes('jpeg') || ct.includes('jpg') ? '.jpg' : '';
+  if (!ext) {
+    return new Response(JSON.stringify({ ok: false, error: 'Format harus gambar (webp/jpg/png).' }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    });
+  }
+  const buf = await request.arrayBuffer();
+  if (!buf.byteLength || buf.byteLength > 5 * 1024 * 1024) {
+    return new Response(JSON.stringify({ ok: false, error: 'Ukuran gambar maksimal 5 MB.' }), {
+      status: 413,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    });
+  }
+  const key = `developers/${devId}${ext}`;
+  await env.MMD_BUCKET.put(key, buf, {
+    httpMetadata: {
+      contentType: getContentType(key),
+      cacheControl: 'public, max-age=300, must-revalidate',
+    },
+  });
+  return new Response(JSON.stringify({ ok: true, id: devId, url: `${key}?v=${Date.now()}` }), {
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -262,6 +342,15 @@ export default {
       return env.ASSETS.fetch(new Request(fallbackUrl.toString(), request));
     }
 
+    // 2b. API foto pengembang (/devadmin -> R2 developers/)
+    if (url.pathname === '/api/dev-photos' && request.method === 'GET') {
+      return handleDevPhotosList(env);
+    }
+    if (url.pathname.startsWith('/api/dev-photos/') && (request.method === 'POST' || request.method === 'DELETE')) {
+      const devId = decodeURIComponent(url.pathname.slice('/api/dev-photos/'.length)).trim().toLowerCase();
+      return handleDevPhotoMutate(request, env, devId);
+    }
+
     // 3. Layani seluruh model 3D, audio, & aset berat dari Cloudflare R2 (fallback otomatis ke ASSETS jika belum ada di R2)
     if (request.method === 'GET' || request.method === 'HEAD') {
       if (url.pathname.startsWith('/models/mmd/')) {
@@ -281,6 +370,8 @@ export default {
       targetPath = '/index.html';
     } else if (targetPath === '/guru') {
       targetPath = '/teacher.html';
+    } else if (targetPath === '/devadmin') {
+      targetPath = '/devadmin.html';
     }
 
     // 5. Layani aset statis dari folder public
