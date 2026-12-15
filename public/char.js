@@ -48,7 +48,7 @@
             type: 'glb',
             format: 'GLB',
             icon: '🎀',
-            url: 'models/Cellcy_Tpose_Draco.glb?v=2',
+            url: 'models/Cellcy_Tpose_Draco.glb?v=3',
             chibi: false,
             anime: true,
             ignoreClips: true,
@@ -151,11 +151,24 @@
     // ---------- pemetaan rig 3-sumbu (MMD Jepang/Inggris, AccuRig, Mixamo) ----------
     // Pertahankan karakter Unicode/Jepang, hanya hapus spasi & tanda baca ASCII
     const norm = s => String(s || '').trim().replace(/[\s_\-.:/\\]+/g, '').toLowerCase();
+    const getActiveSkinBones = root => {
+        const set = new Set();
+        if (!root) return set;
+        root.traverse(o => {
+            if (o.isSkinnedMesh && o.skeleton && o.skeleton.bones) {
+                for (const b of o.skeleton.bones) if (b) set.add(b);
+            }
+        });
+        return set;
+    };
     const findBone = (root, wants) => {
         const list = (Array.isArray(wants) ? wants : [wants]).map(norm);
+        const active = getActiveSkinBones(root);
+        const useFilter = active.size > 0;
         let exact = null, suffix = null;
         root.traverse(o => {
             if (!o.isBone) return;
+            if (useFilter && !active.has(o)) return;
             const n = norm(o.name);
             if (!n) return;
             if (!exact && list.includes(n)) exact = o;
@@ -590,10 +603,13 @@
 
         // Kumpulkan tulang dinamis master (lewati klon duplikat FBXLoader yang namanya sama persis dengan induknya)
         const clothRe = /(cape|cloak|cloth|mantle|scarf|ribbon|skirt|tail|ponytail|hair|jacket|coat|hem|collar|headset_ear)/i;
+        const activeBones = getActiveSkinBones(root);
+        const useActiveFilter = activeBones.size > 0;
         const dynBones = [];
         const dynSet = new Set();
         root.traverse(o => {
             if (!o.isBone || posedSet.has(o)) return;
+            if (useActiveFilter && !activeBones.has(o)) return;
             if (o.parent && o.parent.isBone && o.parent.name === o.name) return;
             if (!clothRe.test(o.name)) return;
             dynBones.push(o);

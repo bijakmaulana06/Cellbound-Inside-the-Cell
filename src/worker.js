@@ -36,7 +36,7 @@ const BUILTIN_CHARS = [
     type: 'glb',
     format: 'GLB',
     icon: '🎀',
-    url: 'models/Cellcy_Tpose_Draco.glb?v=2',
+    url: 'models/Cellcy_Tpose_Draco.glb?v=3',
     chibi: false,
     anime: true,
     builtin: true,
