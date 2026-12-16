@@ -1835,21 +1835,21 @@
         const isDarkFeature = !m.map && (srcCol.r + srcCol.g + srcCol.b) < .45;
 
         // Kompensasi lampu scene yg dominan cyan (HemisphereLight 0x99ffee + charRim 0x8ef7ff)
-        // + self-lit lembut agar wajah & mulut anime tetap cerah merona tanpa silau bloom!
+        // Jaga puncak kecerahan di bawah ambang bloom (0.9) saat menghadap lampu agar wajah tidak overexposed/putih polos!
         const baseCol = (isMouth
-            ? new T.Color(.62, .56, .56)
+            ? new T.Color(.44, .38, .38)
             : isBody
-                ? new T.Color(.58, .47, .46)
+                ? new T.Color(.36, .30, .29)
                 : isHair
-                    ? new T.Color(.50, .47, .48)
-                    : new T.Color(.52, .48, .49)).multiply(srcCol);
+                    ? new T.Color(.38, .35, .36)
+                    : new T.Color(.40, .37, .38)).multiply(srcCol);
         const emitCol = (isMouth
-            ? new T.Color(.34, .28, .28)
+            ? new T.Color(.14, .11, .11)
             : isBody
-                ? new T.Color(.25, .20, .19)
+                ? new T.Color(.11, .085, .085)
                 : isHair
-                    ? new T.Color(.18, .18, .20)
-                    : new T.Color(.14, .14, .16)).multiply(srcCol);
+                    ? new T.Color(.09, .09, .10)
+                    : new T.Color(.08, .08, .09)).multiply(srcCol);
 
         const toon = new T.MeshToonMaterial({
             name: m.name || 'CellcyAnimeToon',
@@ -1868,14 +1868,14 @@
             vertexColors: false
         });
         const rimKind = (isMouth || isDarkFeature) ? 0 : (isBody ? 1 : 2);
-        toon.customProgramCacheKey = () => 'cellcy_anime_toon_v1_' + rimKind + '_' + (isSkinned ? 1 : 0) + '_' + (hasMorphs ? 1 : 0);
+        toon.customProgramCacheKey = () => 'cellcy_anime_toon_v2_' + rimKind + '_' + (isSkinned ? 1 : 0) + '_' + (hasMorphs ? 1 : 0);
         if (rimKind > 0) {
             toon.onBeforeCompile = s => {
                 const rimExpr = rimKind === 1
                     // Rim peach-pink hangat super lembut di kulit (bukan cyan hantu!)
-                    ? 'vec3(1.00, 0.80, 0.84) * _fr * 0.08'
+                    ? 'vec3(1.00, 0.80, 0.84) * _fr * 0.04'
                     // Rim cyberpop pastel mint-lavender lembut di rambut & pakaian
-                    : 'mix(vec3(0.45, 0.96, 0.92), vec3(0.95, 0.65, 1.0), clamp(vNormal.y * 0.5 + 0.5, 0.0, 1.0)) * _fr * 0.13';
+                    : 'mix(vec3(0.45, 0.96, 0.92), vec3(0.95, 0.65, 1.0), clamp(vNormal.y * 0.5 + 0.5, 0.0, 1.0)) * _fr * 0.10';
                 s.fragmentShader = s.fragmentShader.replace(
                     'gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
                     'float _fr = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.8);' +
