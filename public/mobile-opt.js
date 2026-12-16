@@ -22,45 +22,50 @@
   const isLowEnd = forceHQ ? false : (forceLQ || isMobile || lowMem || lowCores);
 
   const useMobileOpt = isMobile && !forceHQ;
+  const isBudgetMobile = useMobileOpt && (lowMem || lowCores);
   const perf = {
     isMobile,
     isTouch: isTouchDevice || forceMobile,
     isLowEnd,
     forceLQ,
     forceHQ,
-    // High-visual mobile profile (near-identical to laptop: Fresnel glow, caustics, organic sky, sharp 1.5x DPR)
-    // Performance is gained from zero multi-pass Bloom, fast joystick, InstancedMesh RER, and lightweight Cellcy.glb default
-    maxDpr: useMobileOpt ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2),
-    minDpr: useMobileOpt ? Math.min(window.devicePixelRatio || 1, 1.5) : 1.0,
-    homeMaxDpr: useMobileOpt ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.min(window.devicePixelRatio || 1, 2),
-    antialias: !forceLQ,
+    // Balanced high-visual / high-FPS mobile profile:
+    // Disables heavy 4x MSAA & per-pixel bump/roughness maps on mobile, caps DPR cleanly, keeps Fresnel glow & caustics
+    maxDpr: useMobileOpt
+      ? Math.min(window.devicePixelRatio || 1, isBudgetMobile ? 1.0 : 1.25)
+      : Math.min(window.devicePixelRatio || 1, 2),
+    minDpr: useMobileOpt ? 1.0 : 1.0,
+    homeMaxDpr: useMobileOpt
+      ? Math.min(window.devicePixelRatio || 1, isBudgetMobile ? 1.0 : 1.25)
+      : Math.min(window.devicePixelRatio || 1, 2),
+    antialias: !useMobileOpt && !forceLQ,
     useBloom: !useMobileOpt && !forceLQ,
     bloomScale: useMobileOpt ? 0.5 : 1,
     usePhysicalMat: !useMobileOpt && !forceLQ,
-    useFastMobileMat: false,
-    useMobileGlowShader: useMobileOpt && !forceLQ,
-    useNoiseTex: !forceLQ,
-    noiseSize: useMobileOpt ? 96 : 256,
-    noiseOctaves: useMobileOpt ? 3 : 5,
+    useFastMobileMat: isBudgetMobile,
+    useMobileGlowShader: useMobileOpt && !forceLQ && !isBudgetMobile,
+    useNoiseTex: !useMobileOpt && !forceLQ,
+    noiseSize: useMobileOpt ? 64 : 256,
+    noiseOctaves: useMobileOpt ? 2 : 5,
     useRimLights: !useMobileOpt && !forceLQ,
-    membraneCount: useMobileOpt ? 120 : 160,
-    animateMembrane: !forceLQ,
-    membraneFrameSkip: useMobileOpt ? 3 : 1,
-    particleCount: useMobileOpt ? 180 : 450,
-    bokehCount: useMobileOpt ? 16 : 36,
-    shaftCount: useMobileOpt ? 3 : 6,
-    trailCount: useMobileOpt ? 40 : 70,
-    emberCount: useMobileOpt ? 90 : 220,
-    homeParticles: useMobileOpt ? 90 : 170,
-    segScale: useMobileOpt ? 0.78 : 1,
-    rerRibsPerLayer: useMobileOpt ? 10 : 14,
-    nuclearPores: useMobileOpt ? 24 : 34,
-    moteCount: useMobileOpt ? 12 : 18,
-    enableRipples: !forceLQ,
+    membraneCount: useMobileOpt ? (isBudgetMobile ? 72 : 96) : 160,
+    animateMembrane: !forceLQ && !isBudgetMobile,
+    membraneFrameSkip: useMobileOpt ? 4 : 1,
+    particleCount: useMobileOpt ? (isBudgetMobile ? 60 : 100) : 450,
+    bokehCount: useMobileOpt ? (isBudgetMobile ? 5 : 9) : 36,
+    shaftCount: useMobileOpt ? 2 : 6,
+    trailCount: useMobileOpt ? 28 : 70,
+    emberCount: useMobileOpt ? (isBudgetMobile ? 55 : 85) : 220,
+    homeParticles: useMobileOpt ? (isBudgetMobile ? 50 : 80) : 170,
+    segScale: useMobileOpt ? (isBudgetMobile ? 0.52 : 0.65) : 1,
+    rerRibsPerLayer: useMobileOpt ? (isBudgetMobile ? 6 : 8) : 14,
+    nuclearPores: useMobileOpt ? (isBudgetMobile ? 16 : 20) : 34,
+    moteCount: useMobileOpt ? 8 : 18,
+    enableRipples: !forceLQ && !isBudgetMobile,
     mmdPhysicsIters: useMobileOpt ? 1 : 3,
-    physicsFrameSkip: useMobileOpt ? 2 : 1,
+    physicsFrameSkip: useMobileOpt ? (isBudgetMobile ? 3 : 2) : 1,
     useLightDefaultChar: useMobileOpt,
-    z2BilayerStep: useMobileOpt ? 1.05 : 0.8,
+    z2BilayerStep: useMobileOpt ? 1.15 : 0.8,
   };
 
   // No-op: avoid dynamic WebGL framebuffer reallocation stutter & blurry DPR drops on mobile
