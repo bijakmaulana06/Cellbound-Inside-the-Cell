@@ -1175,7 +1175,25 @@
 
 			} else {
 
-				fullPath = this.resourcePath + filePath;
+				const cleanRel = String( filePath || '' )
+					.replace( /\\/g, '/' )
+					.replace( /^\.\//, '' )
+					.replace( /^\/+/, '' )
+					.replace( /\/+/g, '/' );
+				const encodedRel = cleanRel.split( '/' ).map( function ( seg ) {
+
+					try {
+
+						return encodeURIComponent( decodeURIComponent( seg ) );
+
+					} catch ( e ) {
+
+						return encodeURIComponent( seg );
+
+					}
+
+				} ).join( '/' );
+				fullPath = this.resourcePath + encodedRel;
 
 			}
 
@@ -1190,12 +1208,43 @@
 
 			const texture = loader.load( fullPath, function ( t ) {
 
+				// On mobile, cap large MMD textures (2K/4K -> 1024px) to prevent WebGL GL_OUT_OF_MEMORY
+				const isMobile = typeof window !== 'undefined' && window.CB_PERF && window.CB_PERF.isMobile;
+				if ( isMobile && ! params.isToonTexture && t.image && ! t.image.data ) {
+
+					const maxDim = 1024;
+					const iw = t.image.naturalWidth || t.image.width || 0;
+					const ih = t.image.naturalHeight || t.image.height || 0;
+					if ( iw > maxDim || ih > maxDim ) {
+
+						try {
+
+							const scale = maxDim / Math.max( iw, ih );
+							const nw = Math.max( 1, Math.round( iw * scale ) );
+							const nh = Math.max( 1, Math.round( ih * scale ) );
+							const c = document.createElement( 'canvas' );
+							c.width = nw;
+							c.height = nh;
+							const ctx = c.getContext( '2d' );
+							ctx.drawImage( t.image, 0, 0, nw, nh );
+							t.image = c;
+
+						} catch ( e ) { /* keep original image */ }
+
+					}
+
+				}
+
 				// MMD toon texture is Axis-Y oriented
 				// but Three.js gradient map is Axis-X oriented.
 				// So here replaces the toon texture image with the rotated one.
 				if ( params.isToonTexture === true ) {
 
-					t.image = scope._getRotatedImage( t.image );
+					try {
+
+						t.image = scope._getRotatedImage( t.image );
+
+					} catch ( e ) { /* ignore */ }
 					t.magFilter = THREE.NearestFilter;
 					t.minFilter = THREE.NearestFilter;
 
@@ -1204,10 +1253,23 @@
 				t.flipY = false;
 				t.wrapS = THREE.RepeatWrapping;
 				t.wrapT = THREE.RepeatWrapping;
+				t.needsUpdate = true;
 
-				for ( let i = 0; i < texture.readyCallbacks.length; i ++ ) {
+				if ( Array.isArray( texture.readyCallbacks ) ) {
 
-					texture.readyCallbacks[ i ]( texture );
+					for ( let i = 0; i < texture.readyCallbacks.length; i ++ ) {
+
+						try {
+
+							texture.readyCallbacks[ i ]( texture );
+
+						} catch ( e ) {
+
+							console.warn( 'THREE.MMDLoader: texture readyCallback warning:', e );
+
+						}
+
+					}
 
 				}
 
@@ -1246,12 +1308,30 @@
 				// Is there any efficient ways?
 				function createImageData( image ) {
 
+					if ( image && image.data && image.width && image.height ) {
+
+						return image;
+
+					}
+
+					const isMobile = typeof window !== 'undefined' && window.CB_PERF && window.CB_PERF.isMobile;
+					const iw = ( image && ( image.naturalWidth || image.width ) ) || 0;
+					const ih = ( image && ( image.naturalHeight || image.height ) ) || 0;
+					if ( ! iw || ! ih ) return { width: 1, height: 1, data: new Uint8ClampedArray( [ 255, 255, 255, 255 ] ) };
+
+					const cap = isMobile ? 256 : 1024;
+					const scale = Math.max( iw, ih ) > cap ? cap / Math.max( iw, ih ) : 1;
+					const cw = Math.max( 1, Math.round( iw * scale ) );
+					const ch = Math.max( 1, Math.round( ih * scale ) );
 					const canvas = document.createElement( 'canvas' );
-					canvas.width = image.width;
-					canvas.height = image.height;
+					canvas.width = cw;
+					canvas.height = ch;
 					const context = canvas.getContext( '2d' );
-					context.drawImage( image, 0, 0 );
-					return context.getImageData( 0, 0, canvas.width, canvas.height );
+					context.drawImage( image, 0, 0, cw, ch );
+					const out = context.getImageData( 0, 0, cw, ch );
+					canvas.width = 0;
+					canvas.height = 0;
+					return out;
 
 				}
 

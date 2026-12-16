@@ -177,7 +177,11 @@ async function handleR2Asset(request, env, rawPath, { allowCaseFallback = true }
   if (!env.MMD_BUCKET) return null;
   let key;
   try {
-    key = decodeURIComponent(rawPath).replace(/\\/g, '/').replace(/^\/+/, '');
+    key = decodeURIComponent(rawPath)
+      .replace(/\\/g, '/')
+      .replace(/\/+/g, '/')
+      .replace(/\/\.\//g, '/')
+      .replace(/^\/+/, '');
   } catch {
     return new Response('Bad Request', { status: 400 });
   }

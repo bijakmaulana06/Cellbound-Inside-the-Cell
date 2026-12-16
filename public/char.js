@@ -1895,6 +1895,13 @@
         if (m.map) {
             m.map.encoding = T.sRGBEncoding;
             m.map.anisotropy = IS_MOBILE ? 1 : 8;
+            if (Array.isArray(m.map.readyCallbacks)) {
+                m.map.readyCallbacks.push(tex => {
+                    tex.encoding = T.sRGBEncoding;
+                    tex.needsUpdate = true;
+                    m.needsUpdate = true;
+                });
+            }
         }
         // Matikan envMap/sphere-map aditif dan emissive putih bawaan PMX agar tidak overbright
         if ('envMap' in m) m.envMap = null;
