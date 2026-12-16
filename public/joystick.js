@@ -9,7 +9,7 @@ body.joyon #emo{bottom:calc(172px + env(safe-area-inset-bottom,0px))!important}
 @media (max-width:640px){body.joyon #act{bottom:calc(176px + env(safe-area-inset-bottom,0px))}}
 html.cb-mobile #joy{left:calc(16px + env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));width:108px;height:108px;background:rgba(6,30,44,.72)}
 html.cb-mobile #joy i{width:46px;height:46px;margin:-23px 0 0 -23px;box-shadow:0 0 12px rgba(79,240,208,.45)}
-html.cb-mobile #joyt{top:calc(10px + env(safe-area-inset-top,0px));right:calc(52px + env(safe-area-inset-right,0px));bottom:auto;min-height:36px;padding:4px 10px;font-size:11px;z-index:34}
+html.cb-mobile #joyt{top:auto;right:auto;left:calc(130px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));min-height:28px;padding:3px 8px;font-size:10px;z-index:15}
 html.cb-mobile body.joyon #emo{bottom:calc(132px + env(safe-area-inset-bottom,0px))!important;left:calc(16px + env(safe-area-inset-left,0px))}
 html.cb-mobile body.joyon #act{bottom:calc(20px + env(safe-area-inset-bottom,0px))}`;document.head.appendChild(css);
 let en=isMob||matchMedia('(pointer:coarse)').matches;try{const s=localStorage.getItem('cbjoy');if(s!==null)en=s==='1'}catch{}

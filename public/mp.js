@@ -29,9 +29,10 @@ const spCss=document.createElement('style');spCss.textContent=`#spec-hud{positio
 html.cb-mobile #mp-wait{top:calc(8px + env(safe-area-inset-top,0px));width:min(380px,54vw);padding:7px 12px;border-radius:16px;backdrop-filter:none}
 html.cb-mobile #mp-wait .mw-title{font-size:12.5px}
 html.cb-mobile #mp-wait .mw-sub{font-size:11px}
-html.cb-mobile #mp-board{top:calc(52px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));max-width:175px;padding:6px 8px;font-size:11px}
-html.cb-mobile #mp-board b{font-size:10.5px}
-html.cb-mobile #mp-board li{font-size:10.5px}
+html.cb-mobile #mp-board{top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));max-width:136px;padding:4px 7px;font-size:10px;border-radius:12px;pointer-events:none}
+html.cb-mobile #mp-board b{font-size:9.5px}
+html.cb-mobile #mp-board li{font-size:9.5px}
+html.cb-mobile #mp-board li:nth-child(n+4){display:none}
 html.cb-mobile #emo{gap:4px}
 html.cb-mobile #emo button{min-height:32px;padding:4px 8px;font-size:14px}
 html.cb-mobile #spec-hud{left:calc(10px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px));width:min(240px,42vw);padding:8px 10px;font-size:11.5px}

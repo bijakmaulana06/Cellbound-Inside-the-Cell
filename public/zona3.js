@@ -88,17 +88,18 @@
     .z3sc span{font-family:var(--font-display,system-ui);font-weight:700;letter-spacing:.05em;color:var(--ink-secondary,#cdc6e6)}
     .z3sc b{display:block;font-family:var(--font-display,system-ui);font-size:21px;background:var(--grad-wordmark);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.15;margin:2px 0}
     @media (max-width:640px){.z3top{top:calc(62px + env(safe-area-inset-top,0px));padding:10px 12px}.z3prompt{font-size:13.5px}}
-    html.cb-mobile .z3nav{left:calc(10px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px));gap:6px}
-    html.cb-mobile .z3nav .cb-nav-btn{min-height:32px;padding:4px 9px;font-size:11.5px}
-    html.cb-mobile .z3top{top:calc(8px + env(safe-area-inset-top,0px));width:min(410px,54vw);padding:8px 11px}
-    html.cb-mobile .z3meta{font-size:10.5px;margin-bottom:3px}
-    html.cb-mobile #z3-tm{font-size:17px;padding:2px 9px}
-    html.cb-mobile .z3prompt{font-size:12px;line-height:1.35}
-    html.cb-mobile .z3bar{margin-top:6px;height:5px}
-    html.cb-mobile .z3sc{right:calc(52px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));padding:5px 9px;font-size:10.5px}
-    html.cb-mobile .z3sc b{font-size:15px}
+    html.cb-mobile .z3nav{left:calc(8px + env(safe-area-inset-left,0px));top:calc(6px + env(safe-area-inset-top,0px));gap:5px}
+    html.cb-mobile .z3nav .cb-nav-btn{min-height:28px;padding:3px 7px;font-size:10.5px}
+    html.cb-mobile .z3top{top:calc(6px + env(safe-area-inset-top,0px));width:min(380px,54vw);padding:5px 10px;border-radius:14px;pointer-events:none}
+    html.cb-mobile .z3meta{font-size:9.5px;margin-bottom:2px}
+    html.cb-mobile #z3-tm{font-size:14px;padding:1px 7px}
+    html.cb-mobile .z3prompt{font-size:11.5px;line-height:1.28}
+    html.cb-mobile .z3bar{margin-top:4px;height:4px}
+    html.cb-mobile .z3sc{right:calc(8px + env(safe-area-inset-right,0px));top:calc(6px + env(safe-area-inset-top,0px));padding:4px 8px;border-radius:12px;font-size:9.5px;pointer-events:none}
+    html.cb-mobile .z3sc b{font-size:14px;margin:0}
+    html.cb-mobile .z3sc #z3-sv{font-size:9.5px !important}
     body.z3-active #mp-board{top:calc(114px + env(safe-area-inset-top,0px)) !important;right:14px !important}
-    html.cb-mobile body.z3-active #mp-board{top:calc(82px + env(safe-area-inset-top,0px)) !important;right:calc(10px + env(safe-area-inset-right,0px)) !important}
+    html.cb-mobile body.z3-active #mp-board{display:none !important}
   `;
   document.head.appendChild(st);
 

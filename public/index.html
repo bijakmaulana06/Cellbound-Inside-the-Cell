@@ -998,15 +998,31 @@
     }
 
     html.cb-mobile .hud {
-      left: calc(10px + env(safe-area-inset-left, 0px));
-      top: calc(10px + env(safe-area-inset-top, 0px));
-      width: min(270px, 46vw);
-      padding: 8px 10px;
-      font-size: 12px;
+      left: calc(8px + env(safe-area-inset-left, 0px));
+      top: calc(8px + env(safe-area-inset-top, 0px));
+      width: min(240px, 44vw);
+      padding: 7px 9px;
+      font-size: 11.5px;
+      border-radius: 16px;
     }
 
     html.cb-mobile .hud.collapsed {
-      width: min(268px, 48vw);
+      width: auto;
+      max-width: min(215px, 46vw);
+      padding: 5px 9px;
+      border-radius: 999px;
+    }
+
+    html.cb-mobile .hud.collapsed .bar,
+    html.cb-mobile .hud.collapsed .hud-foot,
+    html.cb-mobile .hud.collapsed #expr-bar {
+      display: none !important;
+    }
+
+    html.cb-mobile body.quiz-active #hud,
+    html.cb-mobile body.quiz-active #mp-board,
+    html.cb-mobile body.quiz-active #emo {
+      display: none !important;
     }
 
     html.cb-mobile .hud b {
@@ -1087,40 +1103,47 @@
     }
 
     html.cb-mobile #q {
-      top: calc(10px + env(safe-area-inset-top, 0px));
-      width: min(440px, 64vw);
-      padding: 9px 13px;
-      font-size: 13.5px;
-      line-height: 1.35;
+      top: calc(6px + env(safe-area-inset-top, 0px));
+      width: min(440px, 86vw);
+      padding: 6px 11px;
+      border-radius: 15px;
+      font-size: 12px;
+      line-height: 1.3;
     }
 
     html.cb-mobile #q .q-head {
-      margin-bottom: 5px;
+      margin-bottom: 3px;
     }
 
     html.cb-mobile #q .q-num {
-      font-size: 11px;
+      font-size: 10px;
     }
 
     html.cb-mobile #q .q-timer {
-      font-size: 20px;
-      padding: 3px 11px;
+      font-size: 15px;
+      padding: 2px 8px;
     }
 
     html.cb-mobile #q .q-text {
-      font-size: 13.5px;
+      font-size: 12px;
+    }
+
+    html.cb-mobile #q .q-bar {
+      margin-top: 5px;
+      height: 4px;
     }
 
     html.cb-mobile #q small {
-      font-size: 11px;
-      margin-bottom: 2px;
+      font-size: 10px;
+      margin-bottom: 1px;
     }
 
     html.cb-mobile #toast {
-      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
-      width: min(440px, 76vw);
-      padding: 8px 12px;
-      font-size: 13px;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      width: min(380px, 72vw);
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 14px;
     }
 
     html.cb-mobile .lbl {
@@ -1905,6 +1928,7 @@
       return mem || gr;
     }
     const camCtl = { yaw: 0, pitch: .76, dist: 17.5, mx: 0, my: 0, smx: 0, smy: 0, drag: false, moved: 0, px: 0, py: 0, pid: null };
+    const chCam = { yaw: 0, pitch: 1.02, zoom: 1.0 };
     const touchPts = new Map();
     let pinchDist0 = 0;
     addEventListener('pointermove', e => {
@@ -1912,36 +1936,40 @@
         camCtl.mx = (e.clientX / Math.max(1, innerWidth)) * 2 - 1;
         camCtl.my = (e.clientY / Math.max(1, innerHeight)) * 2 - 1;
       }
+      const canOrbit = phase === 'explore' || phase === 'spectate' || phase === 'challenge' || phase === 'wait';
       if (touchPts.has(e.pointerId)) {
         touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (touchPts.size === 2 && (phase === 'explore' || phase === 'spectate')) {
+        if (touchPts.size === 2 && canOrbit) {
           const pts = [...touchPts.values()];
           const distNow = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
           if (pinchDist0 > 0) {
-            camCtl.dist = Math.max(7.2, Math.min(34, camCtl.dist - (distNow - pinchDist0) * 0.045));
+            if (phase === 'challenge' || phase === 'wait') {
+              chCam.zoom = Math.max(0.45, Math.min(1.35, chCam.zoom - (distNow - pinchDist0) * 0.0035));
+            } else {
+              camCtl.dist = Math.max(7.2, Math.min(34, camCtl.dist - (distNow - pinchDist0) * 0.045));
+            }
           }
           pinchDist0 = distNow;
           camCtl.moved = 99;
           return;
         }
       }
-      if (camCtl.drag && e.pointerId === camCtl.pid && (phase === 'explore' || phase === 'spectate')) {
+      if (camCtl.drag && e.pointerId === camCtl.pid && canOrbit) {
         const ddx = e.clientX - camCtl.px, ddy = e.clientY - camCtl.py;
         camCtl.px = e.clientX; camCtl.py = e.clientY;
         camCtl.moved += Math.hypot(ddx, ddy);
-        camCtl.yaw -= ddx * .0065;
-        camCtl.pitch = Math.max(.16, Math.min(1.28, camCtl.pitch + ddy * .0055));
+        if (phase === 'challenge' || phase === 'wait') {
+          chCam.yaw -= ddx * .0065;
+          chCam.pitch = Math.max(.36, Math.min(1.42, chCam.pitch + ddy * .0055));
+        } else {
+          camCtl.yaw -= ddx * .0065;
+          camCtl.pitch = Math.max(.16, Math.min(1.28, camCtl.pitch + ddy * .0055));
+        }
       }
     });
     R.domElement.addEventListener('pointerdown', e => {
       ray(e);
-      if (phase === 'challenge') {
-        if (e.pointerType === 'touch') try { e.preventDefault(); } catch {}
-        const id = pick();
-        if (id) answer(id);
-        return;
-      }
-      if (phase === 'explore' || phase === 'spectate') {
+      if (phase === 'explore' || phase === 'spectate' || phase === 'challenge' || phase === 'wait') {
         if (e.pointerType === 'touch') {
           touchPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
           if (touchPts.size === 2) {
@@ -1958,8 +1986,15 @@
       touchPts.delete(e.pointerId);
       if (touchPts.size < 2) pinchDist0 = 0;
       if (!camCtl.drag || e.pointerId !== camCtl.pid) return;
-      const wasClick = camCtl.moved < 7 && (e.button === 0 || e.pointerType === 'touch');
+      const tapThresh = e.pointerType === 'touch' ? 12 : 8;
+      const wasClick = camCtl.moved < tapThresh && (e.button === 0 || e.pointerType === 'touch');
       camCtl.drag = false; camCtl.pid = null;
+      if (wasClick && phase === 'challenge') {
+        ray(e);
+        const id = pick();
+        if (id) answer(id);
+        return;
+      }
       const canRoam = phase === 'explore' || (phase === 'spectate' && typeof window.mpIsFreeSpec === 'function' && window.mpIsFreeSpec());
       if (wasClick && canRoam) {
         ray(e); const p = new T.Vector3();
@@ -1978,6 +2013,10 @@
     addEventListener('pointercancel', e => { touchPts.delete(e.pointerId); if (touchPts.size < 2) pinchDist0 = 0; camCtl.drag = false; camCtl.pid = null });
     R.domElement.addEventListener('contextmenu', e => e.preventDefault());
     R.domElement.addEventListener('wheel', e => {
+      if (phase === 'challenge' || phase === 'wait') {
+        chCam.zoom = Math.max(0.45, Math.min(1.35, chCam.zoom + Math.sign(e.deltaY) * 0.08));
+        return;
+      }
       if (phase !== 'explore' && phase !== 'spectate') return;
       camCtl.dist = Math.max(7.2, Math.min(34, camCtl.dist + Math.sign(e.deltaY) * 1.4));
     }, { passive: true });
@@ -2064,15 +2103,21 @@
       for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.l += dt; f.m.scale.setScalar(1 + f.l * 3); f.m.material.opacity = Math.max(0, 1 - f.l * 1.2); if (f.l > .9) { S.remove(f.m); fx.splice(i, 1) } }
       // kamera dinamis mengikuti arah mouse + orbit 360° & zoom
       const ch = phase === 'challenge' || phase === 'wait' || phase === 'done';
+      const isQuizActive = phase === 'challenge' || phase === 'wait';
+      if (document.body.classList.contains('quiz-active') !== isQuizActive) {
+        document.body.classList.toggle('quiz-active', isQuizActive);
+      }
       if (window.mpSpecCam && window.mpSpecCam(dt, t, cp2, lookAt, camCtl)) {
         // kamera spectator diatur oleh mp.js
       } else if (phase === 'dev' && devCam) {
         cp2.set(devCam[0] + camCtl.smx * 1.1, devCam[1] - camCtl.smy * 0.55, devCam[2]);
         lookAt.lerp(tmp.set(devCam[3] + camCtl.smx * 0.35, devCam[4] - camCtl.smy * 0.2, devCam[5]), 1 - Math.exp(-dt * 4));
       } else if (ch) {
-        const tv = Math.tan(25 * Math.PI / 180), dist = Math.max(30 / (tv * C.aspect), 24 / tv) * .62 + 10;
-        tmp.set(camCtl.smx * .12, .86 - camCtl.smy * .05, .5).normalize().multiplyScalar(dist);
-        cp2.copy(tmp); lookAt.lerp(tmp.set(camCtl.smx * 1.8, 0, camCtl.smy * 1.2), 1 - Math.exp(-dt * 3));
+        const tv = Math.tan(25 * Math.PI / 180), baseDist = Math.max(30 / (tv * C.aspect), 24 / tv) * .62 + 10;
+        const dist = baseDist * chCam.zoom;
+        const hD = Math.cos(chCam.pitch) * dist, vD = Math.sin(chCam.pitch) * dist;
+        cp2.set(Math.sin(chCam.yaw) * hD, Math.max(6, vD), Math.cos(chCam.yaw) * hD);
+        lookAt.lerp(tmp.set(0, 0, 0), 1 - Math.exp(-dt * 4));
       } else {
         const isHangar = $('ov').classList.contains('hangar');
         const activePitch = isHangar ? 0.34 : Math.max(.14, Math.min(1.28, camCtl.pitch - camCtl.smy * .24));
