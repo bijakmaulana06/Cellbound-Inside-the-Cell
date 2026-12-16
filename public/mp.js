@@ -247,7 +247,7 @@ function onMsg(d){switch(d.t){
   if(SPEC){SPEC_STATE={mode:'zone_wait',zone:d.zone,readyCount:d.readyCount||0,total:d.total||BOARD.length};drawBoard();break}
   const sameZ=WAIT_ZONE.zone===d.zone&&WAIT_ZONE.iAmReady;
   WAIT_ZONE={zone:d.zone,readyCount:d.readyCount||0,total:d.total||BOARD.length,iAmReady:sameZ};
-  if(window.z2isActive&&window.z2isActive()&&window.exitZone2Silent)window.exitZone2Silent();
+  if(window.exitZone2Silent)window.exitZone2Silent();
   if(window.z3isActive&&window.z3isActive()&&window.exitZone3Silent)window.exitZone3Silent();
   if(window.closeFinalQuiz)window.closeFinalQuiz();
   close();
@@ -260,7 +260,7 @@ function onMsg(d){switch(d.t){
   close();
   exitWaitSpectator('explore');
   if(d.zone===1){
-   if(window.z2isActive&&window.z2isActive()&&window.exitZone2Silent)window.exitZone2Silent();
+   if(window.exitZone2Silent)window.exitZone2Silent();
    if(window.z3isActive&&window.z3isActive()&&window.exitZone3Silent)window.exitZone3Silent();
    toast('Memulai Zona 1 · The Explorer.',false,3500);
   }else if(d.zone===2){
@@ -268,7 +268,7 @@ function onMsg(d){switch(d.t){
    if(window.startZone2)window.startZone2(true);
    toast('Memulai Zona 2 · The Protein Factory.',false,3500);
   }else if(d.zone===3){
-   if(window.z2isActive&&window.z2isActive()&&window.exitZone2Silent)window.exitZone2Silent();
+   if(window.exitZone2Silent)window.exitZone2Silent();
    if(window.startZone3)window.startZone3(true);
    toast('Memulai Zona 3 · Floor is Lava.',false,3500);
   }
@@ -279,10 +279,10 @@ function onMsg(d){switch(d.t){
  case 'char':{const p=peers.get(d.id);if(p&&d.charId){p.charId=d.charId;attachPeerAvatar(p)}break}
  case 'mode':
   if(SPEC){SPEC_STATE.mode=d.mode;drawBoard();break}
-  if(d.mode==='explore'){if(window.z2isActive&&window.z2isActive()&&window.exitZone2Silent)window.exitZone2Silent();if(window.z3isActive&&window.z3isActive()&&window.exitZone3Silent)window.exitZone3Silent();close();exitWaitSpectator('explore');drawBoard();toast('Sesi eksplorasi dimulai. Jelajahi 13 organel bersama teman sekelas.',false,3800)}
-  else if(d.mode==='quiz'){if(window.z2isActive&&window.z2isActive()&&window.exitZone2Silent)window.exitZone2Silent();if(window.z3isActive&&window.z3isActive()&&window.exitZone3Silent)window.exitZone3Silent();close();exitWaitSpectator('challenge');target=null;toast('Kuis dimulai. Klik organel yang benar.',false,3000)}
+  if(d.mode==='explore'){if(window.exitZone2Silent)window.exitZone2Silent();if(window.z3isActive&&window.z3isActive()&&window.exitZone3Silent)window.exitZone3Silent();close();exitWaitSpectator('explore');drawBoard();toast('Sesi eksplorasi dimulai. Jelajahi 13 organel bersama teman sekelas.',false,3800)}
+  else if(d.mode==='quiz'){if(window.exitZone2Silent)window.exitZone2Silent();if(window.z3isActive&&window.z3isActive()&&window.exitZone3Silent)window.exitZone3Silent();close();exitWaitSpectator('challenge');target=null;toast('Kuis dimulai. Klik organel yang benar.',false,3000)}
   break;
- case 'q':if(SPEC){SPEC_STATE.mode='quiz';qa={...d,t0:performance.now()};$('q').style.display='block';renderQ();drawBoard();break}if(window.z2isActive&&window.z2isActive()&&window.exitZone2Silent)window.exitZone2Silent();if(window.z3isActive&&window.z3isActive()&&window.exitZone3Silent)window.exitZone3Silent();close();exitWaitSpectator('challenge');if($('hud'))$('hud').classList.add('collapsed');qa={...d,t0:performance.now()};qLock=false;lastSec=-1;$('q').style.display='block';renderQ();$('toast').style.display='none';break;
+ case 'q':if(SPEC){SPEC_STATE.mode='quiz';qa={...d,t0:performance.now()};$('q').style.display='block';renderQ();drawBoard();break}if(window.exitZone2Silent)window.exitZone2Silent();if(window.z3isActive&&window.z3isActive()&&window.exitZone3Silent)window.exitZone3Silent();close();exitWaitSpectator('challenge');if($('hud'))$('hud').classList.add('collapsed');qa={...d,t0:performance.now()};qLock=false;lastSec=-1;$('q').style.display='block';renderQ();$('toast').style.display='none';break;
  case 'ack':qLock=true;renderQ();break;
  case 'qres':{
   const hadQ=!!qa;

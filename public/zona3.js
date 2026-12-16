@@ -342,6 +342,7 @@
 
   function _runStartZone3() {
     if (window.stopVoice) window.stopVoice();
+    if (window.exitZone2Silent) window.exitZone2Silent();
     if (!origGroundCol) {
       origGroundCol = ground.material.color.clone();
       origGroundEmi = ground.material.emissive.clone();

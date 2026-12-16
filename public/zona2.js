@@ -7,7 +7,7 @@ const BC={A:0xff6b6b,U:0x6bb6ff,T:0x6bb6ff,G:0x6bff9a,C:0xffc66b},PAIR={A:'U',U:
 const CODONS=[['AUG','Met'],['GCU','Ala'],['AAA','Lys'],['GGA','Gly']],AAC={Met:0xff8a5c,Ala:0x6bff9a,Lys:0x8f8aff,Gly:0xffe27a},AAX=['Ser','Val','Leu','Pro'];
 const pair=c=>c.split('').map(b=>PAIR[b]).join(''),shuf=a=>a.slice().sort(()=>Math.random()-.5),V3=(x,y,z)=>new T.Vector3(x,y,z),railY=x=>1.7+Math.sin((x-31.5)*.45)*.8,hex=n=>'#'+n.toString(16).padStart(6,'0');
 const hitM=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}),FOG=0x0d4a60;
-let on=false,S2,C2,stage=0,errs=0,dest='',DRG=[],TW=[],LB=[],SP=[],AN=[],X={},mr,CH,beads=[],tube=null,fold=null,V=null,V2=null,lastAct=0,RO=null;
+let on=false,S2,C2,stage=0,errs=0,dest='',DRG=[],TW=[],LB=[],SP=[],AN=[],X={},mr,CH,beads=[],tube=null,fold=null,V=null,V2=null,lastAct=0,RO=null,_z2Sess=0;
 const cam={p:V3(0,8.8,18),l:V3(0,3.4,0),pf:1},camT={p:cam.p.clone(),l:cam.l.clone(),W:7};
 const st=document.createElement('style');st.textContent=`#z2u{position:fixed;inset:0;pointer-events:none;display:none;z-index:20}#z2u>*{pointer-events:auto}
 .z2top{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(520px,92vw);background:var(--surface-1-alpha,rgba(24,26,68,.78));border:1px solid var(--border-subtle,rgba(255,255,255,.15));border-radius:var(--r-lg,22px);padding:11px 18px;text-align:center;font-family:var(--font-display,system-ui);font-size:12.5px;letter-spacing:.06em;color:var(--accent-orchid,#ff73f1);box-shadow:var(--shadow-float,0 14px 36px rgba(4,6,24,.46));backdrop-filter:blur(16px)}
@@ -253,7 +253,8 @@ function openZone2Video({replay=false,fromMp=false}={}){
   if(stEl){stEl.className='z2vid-st done';stEl.innerHTML='<span>✓ Video selesai ditonton! Kamu sudah siap masuk ke Zona 2.</span>'}
   if(window.CB_SFX)window.CB_SFX.correct();
  };
- const launchZ2=()=>{destroyYt();close();if(replay){phase=prevPhase;return}if(window.cbTransitionSwap)window.cbTransitionSwap('Zona 2 · The Protein Factory',_runStart);else _runStart()};
+ const mySess=_z2Sess;
+ const launchZ2=()=>{if(mySess!==_z2Sess)return;destroyYt();close();if(replay){phase=prevPhase;return}const doStart=()=>{if(mySess!==_z2Sess)return;_runStart()};if(window.cbTransitionSwap)window.cbTransitionSwap('Zona 2 · The Protein Factory',doStart);else doStart()};
  if(goBtn)goBtn.onclick=launchZ2;
  const devBtn=document.getElementById('z2v-dev');
  if(devBtn)devBtn.onclick=launchZ2;
@@ -288,8 +289,8 @@ function start(fromMp=false){if(MP&&!fromMp){toast('Tunggu instruksi guru untuk 
   return;
  }
  openZone2Video({replay:false,fromMp})}
-function _runExit(){on=false;phase='explore';document.body.classList.remove('z2');if(RO)RO.disconnect();TW.length=0;LB.forEach(l=>l.el.remove());LB=[];ui.style.display='none';const cp=comp&&comp.passes[0];if(cp){cp.scene=S;cp.camera=C}
- ['hud','lbls','help'].forEach(i=>{const e=document.getElementById(i);if(e)e.style.display=''});$('lbls').style.display='block'}
+function _runExit(){_z2Sess++;destroyYt();on=false;drag=null;phase='explore';document.body.classList.remove('z2');if(RO){try{RO.disconnect()}catch{}RO=null}TW.length=0;AN.length=0;DRG=[];LB.forEach(l=>l.el.remove());LB=[];ui.style.display='none';const cp=comp&&comp.passes[0];if(cp){cp.scene=S;cp.camera=C}
+ ['hud','lbls','help'].forEach(i=>{const e=document.getElementById(i);if(e)e.style.display=''});if($('lbls'))$('lbls').style.display='block'}
 function exit(){if(window.cbTransitionSwap)window.cbTransitionSwap('Zona 1 · The Explorer',_runExit);else _runExit()}
 window.startZone2=start;
 window.exitZone2Silent=_runExit;
