@@ -2182,15 +2182,18 @@
         const matOpts = { color: o.color, emissive: o.emissive, emissiveIntensity: PERF.useBloom ? o.emissiveIntensity : Math.min(1.35, (o.emissiveIntensity || 1) * 1.15), roughness: Math.min(1, o.roughness * 1.15), metalness: o.metalness, transparent: o.transparent, opacity: o.opacity, side: o.side, depthWrite: o.depthWrite, wireframe: o.wireframe };
         if (!isInst && nz && nz2) { matOpts.bumpMap = isG ? nz : nz2; matOpts.bumpScale = isG ? 1.1 : 1.7; matOpts.roughnessMap = nz2; }
         const n = new T.MeshStandardMaterial(matOpts);
-        n.customProgramCacheKey = () => 'mv3_' + amp.toFixed(2) + (isG ? 'g' : '') + (o.transparent ? 't' : '') + (isInst ? 'i' : '');
+        n.customProgramCacheKey = () => 'mv4_' + amp.toFixed(2) + (isG ? 'g' : '') + (o.transparent ? 't' : '') + (isInst ? 'i' : '');
         n.onBeforeCompile = s => {
           s.uniforms.uT = TU;
-          if (amp) {
-            s.vertexShader = 'uniform float uT;\n' + s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed=position+normal*${amp.toFixed(3)}*sin(position.x*2.7+uT*1.3)*sin(position.y*2.3+uT*1.7+position.z*1.9);`);
+          if (amp || isG) {
+            const vPre = (amp ? 'uniform float uT;\n' : '') + (isG ? 'varying vec2 _gUv;\n' : '');
+            const vBody = 'vec3 transformed=position' + (amp ? `+normal*${amp.toFixed(3)}*sin(position.x*2.7+uT*1.3)*sin(position.y*2.3+uT*1.7+position.z*1.9)` : '') + ';' + (isG ? '_gUv=uv;' : '');
+            s.vertexShader = vPre + s.vertexShader.replace('#include <begin_vertex>', vBody);
           }
-          s.fragmentShader = 'uniform float uT;\n' + s.fragmentShader.replace(
+          const fPre = 'uniform float uT;\n' + (isG ? 'varying vec2 _gUv;\n' : '');
+          s.fragmentShader = fPre + s.fragmentShader.replace(
             'gl_FragColor = vec4( outgoingLight, diffuseColor.a );',
-            `float _ndv=1.0-abs(dot(normal,normalize(vViewPosition)));float fr=_ndv*_ndv;outgoingLight+=diffuseColor.rgb*fr*${isG ? '0.0' : frBoost};${isG ? 'vec2 q=vUv*14.0;float cs=max((sin(q.x*1.7+uT)+sin(q.y*1.9-uT*1.2)+sin((q.x+q.y)*1.3+uT*.8))*.33+.5,0.);float cs2=cs*cs;outgoingLight+=vec3(.12,.5,.55)*(cs2*cs2)*.18;' : ''}gl_FragColor=vec4(outgoingLight,clamp(diffuseColor.a+fr*${o.transparent ? '.3' : '0.'},0.,1.));`
+            `float _ndv=1.0-abs(dot(normal,normalize(vViewPosition)));float fr=_ndv*_ndv;outgoingLight+=diffuseColor.rgb*fr*${isG ? '0.0' : frBoost};${isG ? 'vec2 q=_gUv*14.0;float cs=max((sin(q.x*1.7+uT)+sin(q.y*1.9-uT*1.2)+sin((q.x+q.y)*1.3+uT*.8))*.33+.5,0.);float cs2=cs*cs;outgoingLight+=vec3(.12,.5,.55)*(cs2*cs2)*.18;' : ''}gl_FragColor=vec4(outgoingLight,clamp(diffuseColor.a+fr*${o.transparent ? '.3' : '0.'},0.,1.));`
           );
         };
         m.material = n;
